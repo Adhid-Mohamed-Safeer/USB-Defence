@@ -1,0 +1,17 @@
+Setting up watches.  Beware: since -r was given, this may take a while!
+Watches established.
+/analyse/0781_5567/ OPEN,ISDIR 
+/analyse/0781_5567/ ACCESS,ISDIR 
+/analyse/0781_5567/ OPEN,ISDIR victim_data
+/analyse/0781_5567/victim_data/ OPEN,ISDIR 
+/analyse/0781_5567/ ACCESS,ISDIR victim_data
+/analyse/0781_5567/victim_data/ ACCESS,ISDIR 
+/analyse/0781_5567/ ACCESS,ISDIR victim_data
+/analyse/0781_5567/victim_data/ ACCESS,ISDIR 
+/analyse/0781_5567/ CLOSE_NOWRITE,CLOSE,ISDIR victim_data
+/analyse/0781_5567/victim_data/ CLOSE_NOWRITE,CLOSE,ISDIR 
+/analyse/0781_5567/ CLOSE_NOWRITE,CLOSE,ISDIR 
+/analyse/0781_5567/ OPEN ransomware_simulator.sh
+/analyse/0781_5567/ ACCESS ransomware_simulator.sh
+/analyse/0781_5567/ ACCESS ransomware_simulator.sh
+/analyse/0781_5567/ CLOSE_NOWRITE,CLOSE ransomware_simulator.sh

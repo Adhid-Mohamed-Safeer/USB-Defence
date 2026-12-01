@@ -1,0 +1,6 @@
+# Create a udev rule to allow input device access
+echo 'SUBSYSTEM=="input", MODE="0666"' | sudo tee /etc/udev/rules.d/99-input.rules
+
+# Reload udev rules
+sudo udevadm control --reload-rules
+sudo udevadm trigger

@@ -1,0 +1,16 @@
+{
+  "name": "usb-defence-ui",
+  "version": "1.0.0",
+  "description": "USB Defence UI Electron App",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "electron": "^28.0.0"
+  }
+}

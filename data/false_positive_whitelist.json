@@ -1,0 +1,75 @@
+{
+  "description": "False Positive Whitelist for Threat Detection Rules",
+  "last_updated": "2026-01-26",
+  "note": "Add legitimate applications and processes to reduce false positives",
+  "persistence-runkey-001": [
+    "C:\\Windows\\System32",
+    "C:\\Program Files",
+    "C:\\Program Files (x86)",
+    "C:\\Windows\\SoftwareDistribution",
+    "C:\\Program Files\\Splunk",
+    "C:\\Program Files\\CrowdStrike",
+    "C:\\Program Files\\SentinelOne",
+    "C:\\Program Files\\Microsoft Monitoring Agent"
+  ],
+  "exec-psh-encode-001": [
+    "C:\\Program Files\\Splunk",
+    "C:\\Program Files\\Microsoft Monitoring Agent",
+    "C:\\Program Files\\CrowdStrike",
+    "C:\\Program Files (x86)\\Microsoft\\Edge",
+    "C:\\Windows\\System32\\WindowsPowerShell"
+  ],
+  "credaccess-lsass-001": [
+    "C:\\Windows\\System32\\svchost.exe",
+    "C:\\Windows\\System32\\wininit.exe",
+    "C:\\Windows\\System32\\csrss.exe",
+    "C:\\Program Files\\CrowdStrike\\CSFalconService.exe",
+    "C:\\Program Files\\SentinelOne\\SentinelAgentWorker.exe"
+  ],
+  "process_injection_createremotethread": [
+    "C:\\Windows\\System32\\services.exe",
+    "C:\\Windows\\System32\\svchost.exe",
+    "C:\\Program Files\\CrowdStrike",
+    "C:\\Program Files\\SentinelOne"
+  ],
+  "lolbin-regsvr32-001": [
+    "C:\\Windows\\System32\\RegisterComponentUtil.exe",
+    "C:\\Windows\\System32\\regsvr32.exe",
+    "C:\\Program Files\\Microsoft Visual Studio"
+  ],
+  "rat-revshell-001": [
+    "C:\\Program Files\\OpenVPN",
+    "C:\\Program Files\\PuTTY",
+    "C:\\Program Files\\Git"
+  ],
+  "legitimate_system_processes": [
+    "System",
+    "Registry",
+    "svchost.exe",
+    "lsass.exe",
+    "services.exe",
+    "csrss.exe",
+    "wininit.exe",
+    "winlogon.exe",
+    "taskhost.exe",
+    "userinit.exe"
+  ],
+  "legitimate_tools": [
+    "C:\\Program Files\\7-Zip",
+    "C:\\Program Files\\WinRAR",
+    "C:\\Program Files\\Splunk",
+    "C:\\Program Files\\CrowdStrike",
+    "C:\\Program Files\\SentinelOne",
+    "C:\\Program Files\\Rapid7",
+    "C:\\Program Files\\Cisco",
+    "C:\\Program Files\\Palo Alto Networks",
+    "C:\\Program Files\\McAfee",
+    "C:\\Program Files\\Symantec"
+  ],
+  "admin_accounts": [
+    "SYSTEM",
+    "LOCAL SYSTEM",
+    "NETWORK SERVICE",
+    "LOCAL SERVICE"
+  ]
+}

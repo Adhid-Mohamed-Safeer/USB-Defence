@@ -1,0 +1,596 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    SYSMON EVENT-BASED MALWARE DETECTION RULES
+    Enterprise-Grade Detection Engineering
+    
+    Sysmon Event IDs Covered:
+    - Event ID 1:  Process Create
+    - Event ID 3:  Network Connection
+    - Event ID 7:  Image Load (DLL)
+    - Event ID 8:  CreateRemoteThread
+    - Event ID 10: ProcessAccess
+    - Event ID 11: FileCreate
+    - Event ID 12-13: Registry Operations
+    - Event ID 22: DNS Query
+    
+    False Positive Handling:
+    - Legitimate software allowlists included
+    - Tuning recommendations for each rule
+    - Context-based filtering to reduce noise
+-->
+
+<Sysmon schemaversion="4.40">
+    <HashAlgorithms>md5,sha256</HashAlgorithms>
+    <EventFiltering>
+
+        <!-- ====================================================
+             RANSOMWARE DETECTION RULES
+             ==================================================== -->
+
+        <!-- Rule 1.1: Ransomware - Shadow Copy Deletion via vssadmin -->
+        <RuleGroup name="Ransomware - Shadow Copy Deletion" groupRelation="or">
+            <ProcessCreate onmatch="include">
+                <CommandLine condition="contains">vssadmin delete shadows</CommandLine>
+                <Image condition="endswith">vssadmin.exe</Image>
+            </ProcessCreate>
+        </RuleGroup>
+
+        <!-- Rule 1.2: Ransomware - Mass File Rename Operations -->
+        <RuleGroup name="Ransomware - Mass File Rename" groupRelation="or">
+            <FileCreate onmatch="include">
+                <TargetFilename condition="contains">.encrypted</TargetFilename>
+                <TargetFilename condition="contains">.locked</TargetFilename>
+                <TargetFilename condition="contains">.cerber</TargetFilename>
+                <TargetFilename condition="contains">.wcry</TargetFilename>
+                <TargetFilename condition="contains">.onion</TargetFilename>
+            </FileCreate>
+        </RuleGroup>
+
+        <!-- Rule 1.3: Ransomware - Backup Deletion -->
+        <RuleGroup name="Ransomware - Backup Deletion" groupRelation="or">
+            <ProcessCreate onmatch="include">
+                <CommandLine condition="contains any">
+                    <Include>wbadmin delete</Include>
+                    <Include>diskshadow</Include>
+                    <Include>bcdedit /set</Include>
+                </CommandLine>
+                <ParentImage condition="excludes any">
+                    <Exclude>System32\Tasks</Exclude>
+                    <Exclude>Program Files\Backup</Exclude>
+                </ParentImage>
+            </ProcessCreate>
+        </RuleGroup>
+
+        <!-- ====================================================
+             REMOTE ACCESS TROJAN (RAT) DETECTION RULES
+             ==================================================== -->
+
+        <!-- Rule 2.1: RAT - Reverse Shell Execution -->
+        <RuleGroup name="RAT - Reverse Shell" groupRelation="or">
+            <ProcessCreate onmatch="include">
+                <CommandLine condition="contains any">
+                    <Include>cmd.exe /c whoami</Include>
+                    <Include>/bin/bash -i</Include>
+                    <Include>/bin/sh -i</Include>
+                </CommandLine>
+            </ProcessCreate>
+        </RuleGroup>
+
+        <!-- Rule 2.2: RAT - Suspicious Network Connection from Shell -->
+        <RuleGroup name="RAT - Network Callback" groupRelation="or">
+            <NetworkConnect onmatch="include">
+                <SourceIp condition="is">127.0.0.1</SourceIp>
+                <SourcePort condition="is">0</SourcePort>
+                <Image condition="endswith any">
+                    <Include>powershell.exe</Include>
+                    <Include>cmd.exe</Include>
+                    <Include>bash</Include>
+                </Image>
+                <Initiated condition="is">true</Initiated>
+            </NetworkConnect>
+        </RuleGroup>
+
+        <!-- Rule 2.3: RAT - Command Execution with Suspicious Parent -->
+        <RuleGroup name="RAT - Suspicious Process Parent" groupRelation="and">
+            <ProcessCreate onmatch="include">
+                <ParentImage condition="endswith any">
+                    <Include>notepad.exe</Include>
+                    <Include>svchost.exe</Include>
+                    <Include>rundll32.exe</Include>
+                </ParentImage>
+                <Image condition="endswith any">
+                    <Include>powershell.exe</Include>
+                    <Include>cmd.exe</Include>
+                    <Include>wmic.exe</Include>
+                </Image>
+            </ProcessCreate>
+        </RuleGroup>
+
+        <!-- ====================================================
+             CREDENTIAL STEALER DETECTION RULES
+             ==================================================== -->
+
+        <!-- Rule 3.1: Credential Stealer - LSASS Access -->
+        <RuleGroup name="Credential Stealer - LSASS Dump" groupRelation="or">
+            <ProcessAccess onmatch="include">
+                <TargetImage condition="endswith">lsass.exe</TargetImage>
+                <GrantedAccess condition="contains any">
+                    <Include>0x1438</Include> <!-- PROCESS_VM_READ, PROCESS_QUERY_INFORMATION -->
+                    <Include>0x1400</Include> <!-- PROCESS_ALL_ACCESS -->
+                </GrantedAccess>
+                <SourceImage condition="excludes any">
+                    <Exclude>System</Exclude>
+                    <Exclude>svchost.exe</Exclude>
+                    <Exclude>csrss.exe</Exclude>
+                    <Exclude>wininit.exe</Exclude>
+                </SourceImage>
+            </ProcessAccess>
+        </RuleGroup>
+
+        <!-- Rule 3.2: Credential Stealer - Browser Profile Access -->
+        <RuleGroup name="Credential Stealer - Browser Theft" groupRelation="or">
+            <FileCreate onmatch="include">
+                <TargetFilename condition="contains any">
+                    <Include>AppData\Local\Google\Chrome\User Data</Include>
+                    <Include>AppData\Roaming\Mozilla\Firefox\Profiles</Include>
+                    <Include>AppData\Local\Microsoft\Edge\User Data</Include>
+                </TargetFilename>
+                <Image condition="excludes any">
+                    <Exclude>chrome.exe</Exclude>
+                    <Exclude>firefox.exe</Exclude>
+                    <Exclude>msedge.exe</Exclude>
+                </Image>
+            </FileCreate>
+        </RuleGroup>
+
+        <!-- Rule 3.3: Credential Stealer - Registry Credential Access -->
+        <RuleGroup name="Credential Stealer - Registry Access" groupRelation="and">
+            <RegistryEvent onmatch="include">
+                <TargetObject condition="contains any">
+                    <Include>Software\RealVNC\vncserver</Include>
+                    <Include>Software\Putty</Include>
+                    <Include>Software\OpenSSH</Include>
+                </TargetObject>
+                <Image condition="excludes any">
+                    <Exclude>System</Exclude>
+                    <Exclude>Program Files</Exclude>
+                </Image>
+            </RegistryEvent>
+        </RuleGroup>
+
+        <!-- ====================================================
+             KEYLOGGER & SPYWARE DETECTION RULES
+             ==================================================== -->
+
+        <!-- Rule 4.1: Keylogger - Raw Input Device Monitoring -->
+        <RuleGroup name="Keylogger - HID Monitoring" groupRelation="or">
+            <ProcessCreate onmatch="include">
+                <CommandLine condition="contains any">
+                    <Include>SetWindowsHookEx</Include>
+                    <Include>GetRawInputData</Include>
+                </CommandLine>
+            </ProcessCreate>
+        </RuleGroup>
+
+        <!-- Rule 4.2: Spyware - Screen Capture Activity -->
+        <RuleGroup name="Spyware - Screen Capture" groupRelation="and">
+            <ProcessCreate onmatch="include">
+                <Image condition="endswith any">
+                    <Include>powershell.exe</Include>
+                    <Include>cscript.exe</Include>
+                    <Include>wscript.exe</Include>
+                </Image>
+                <CommandLine condition="contains any">
+                    <Include>GetDC</Include>
+                    <Include>BitBlt</Include>
+                    <Include>[System.Windows.Forms.Screen]</Include>
+                </CommandLine>
+            </ProcessCreate>
+        </RuleGroup>
+
+        <!-- ====================================================
+             PROCESS INJECTION DETECTION RULES
+             ==================================================== -->
+
+        <!-- Rule 5.1: Process Injection - CreateRemoteThread -->
+        <RuleGroup name="Process Injection - Remote Thread" groupRelation="or">
+            <CreateRemoteThread onmatch="include">
+                <TargetImage condition="excludes any">
+                    <Exclude>System32\svchost.exe</Exclude>
+                    <Exclude>System32\lsass.exe</Exclude>
+                    <Exclude>System32\services.exe</Exclude>
+                </TargetImage>
+                <SourceImage condition="excludes any">
+                    <Exclude>System</Exclude>
+                    <Exclude>System32\services.exe</Exclude>
+                    <Exclude>csrss.exe</Exclude>
+                </SourceImage>
+            </CreateRemoteThread>
+        </RuleGroup>
+
+        <!-- Rule 5.2: Process Injection - Memory Allocation to Write -->
+        <RuleGroup name="Process Injection - VirtualAllocEx" groupRelation="and">
+            <ProcessAccess onmatch="include">
+                <GrantedAccess condition="contains">0x1F0FFF</GrantedAccess> <!-- PROCESS_ALL_ACCESS -->
+                <CallTrace condition="contains">VirtualAllocEx</CallTrace>
+            </ProcessAccess>
+        </RuleGroup>
+
+        <!-- ====================================================
+             C2 BEACONING & COMMAND & CONTROL
+             ==================================================== -->
+
+        <!-- Rule 6.1: C2 - Suspicious Network Connection Pattern -->
+        <RuleGroup name="C2 - Periodic Beaconing" groupRelation="and">
+            <NetworkConnect onmatch="include">
+                <DestinationPort condition="is any">
+                    <Include>443</Include>
+                    <Include>8443</Include>
+                    <Include>4443</Include>
+                    <Include>9443</Include>
+                </DestinationPort>
+                <Image condition="excludes any">
+                    <Exclude>System</Exclude>
+                    <Exclude>svchost.exe</Exclude>
+                    <Exclude>SYSTEM</Exclude>
+                    <Exclude>Program Files</Exclude>
+                    <Exclude>Program Files (x86)</Exclude>
+                </Image>
+                <User condition="excludes">SYSTEM</User>
+            </NetworkConnect>
+        </RuleGroup>
+
+        <!-- Rule 6.2: C2 - DNS Tunneling Indicators -->
+        <RuleGroup name="C2 - DNS Anomaly" groupRelation="or">
+            <DnsQuery onmatch="include">
+                <QueryName condition="matches regex">^([a-z0-9]{20,})\..*$</QueryName>
+                <Image condition="excludes any">
+                    <Exclude>System32\svchost.exe</Exclude>
+                    <Exclude>System32\dnsrslvr.exe</Exclude>
+                    <Exclude>Chrome</Exclude>
+                    <Exclude>Firefox</Exclude>
+                </Image>
+            </DnsQuery>
+        </RuleGroup>
+
+        <!-- ====================================================
+             LOLBINS (LIVING OFF THE LAND BINARIES) ABUSE
+             ==================================================== -->
+
+        <!-- Rule 7.1: LOLBin - rundll32 Suspicious Usage -->
+        <RuleGroup name="LOLBin - rundll32 Abuse" groupRelation="and">
+            <ProcessCreate onmatch="include">
+                <Image condition="endswith">rundll32.exe</Image>
+                <CommandLine condition="excludes any">
+                    <Exclude>shell32.dll</Exclude>
+                    <Exclude>printui.dll</Exclude>
+                    <Exclude>setupapi.dll</Exclude>
+                </CommandLine>
+            </ProcessCreate>
+        </RuleGroup>
+
+        <!-- Rule 7.2: LOLBin - regsvr32 Script Execution -->
+        <RuleGroup name="LOLBin - regsvr32 Abuse" groupRelation="and">
+            <ProcessCreate onmatch="include">
+                <Image condition="endswith">regsvr32.exe</Image>
+                <CommandLine condition="contains any">
+                    <Include>/s</Include>
+                    <Include>/i:</Include>
+                    <Include>http://</Include>
+                    <Include>https://</Include>
+                </CommandLine>
+            </ProcessCreate>
+        </RuleGroup>
+
+        <!-- Rule 7.3: LOLBin - mshta HTML Application Execution -->
+        <RuleGroup name="LOLBin - mshta Abuse" groupRelation="and">
+            <ProcessCreate onmatch="include">
+                <Image condition="endswith">mshta.exe</Image>
+                <CommandLine condition="contains any">
+                    <Include>http://</Include>
+                    <Include>https://</Include>
+                    <Include>file://</Include>
+                </CommandLine>
+            </ProcessCreate>
+        </RuleGroup>
+
+        <!-- Rule 7.4: LOLBin - PowerShell with Obfuscation -->
+        <RuleGroup name="LOLBin - PowerShell Obfuscation" groupRelation="and">
+            <ProcessCreate onmatch="include">
+                <Image condition="endswith">powershell.exe</Image>
+                <CommandLine condition="contains any">
+                    <Include>-EncodedCommand</Include>
+                    <Include>FromBase64String</Include>
+                    <Include>IEX</Include>
+                    <Include>Invoke-Expression</Include>
+                </CommandLine>
+            </ProcessCreate>
+        </RuleGroup>
+
+        <!-- ====================================================
+             PERSISTENCE MECHANISM DETECTION
+             ==================================================== -->
+
+        <!-- Rule 8.1: Persistence - Registry Run Key Modification -->
+        <RuleGroup name="Persistence - Registry Run Key" groupRelation="and">
+            <RegistryEvent onmatch="include">
+                <TargetObject condition="contains">Software\Microsoft\Windows\CurrentVersion\Run</TargetObject>
+                <Image condition="excludes any">
+                    <Exclude>System32\svchost.exe</Exclude>
+                    <Exclude>System32\services.exe</Exclude>
+                    <Exclude>installers</Exclude>
+                </Image>
+            </RegistryEvent>
+        </RuleGroup>
+
+        <!-- Rule 8.2: Persistence - Scheduled Task Creation -->
+        <RuleGroup name="Persistence - Scheduled Task" groupRelation="or">
+            <ProcessCreate onmatch="include">
+                <CommandLine condition="contains">schtasks /create</CommandLine>
+                <Image condition="endswith">wmic.exe</Image>
+                <CommandLine condition="contains">schedule get</CommandLine>
+            </ProcessCreate>
+        </RuleGroup>
+
+        <!-- Rule 8.3: Persistence - Service Installation -->
+        <RuleGroup name="Persistence - Service Creation" groupRelation="or">
+            <ProcessCreate onmatch="include">
+                <CommandLine condition="contains">sc create</CommandLine>
+                <CommandLine condition="contains">net start</CommandLine>
+                <Image condition="endswith">sc.exe</Image>
+            </ProcessCreate>
+        </RuleGroup>
+
+        <!-- Rule 8.4: Persistence - Startup Folder Abuse -->
+        <RuleGroup name="Persistence - Startup Folder" groupRelation="or">
+            <FileCreate onmatch="include">
+                <TargetFilename condition="contains">Startup\</TargetFilename>
+                <Image condition="excludes any">
+                    <Exclude>System32</Exclude>
+                    <Exclude>Program Files</Exclude>
+                    <Exclude>Program Files (x86)</Exclude>
+                </Image>
+            </FileCreate>
+        </RuleGroup>
+
+        <!-- ====================================================
+             PRIVILEGE ESCALATION DETECTION
+             ==================================================== -->
+
+        <!-- Rule 9.1: Privilege Escalation - Token Impersonation -->
+        <RuleGroup name="Privilege Escalation - Token Impersonation" groupRelation="or">
+            <ProcessCreate onmatch="include">
+                <CommandLine condition="contains any">
+                    <Include>impersonate</Include>
+                    <Include>DuplicateToken</Include>
+                    <Include>runas</Include>
+                </CommandLine>
+            </ProcessCreate>
+        </RuleGroup>
+
+        <!-- Rule 9.2: Privilege Escalation - UAC Bypass (fodhelper) -->
+        <RuleGroup name="Privilege Escalation - UAC Bypass" groupRelation="or">
+            <ProcessCreate onmatch="include">
+                <Image condition="endswith any">
+                    <Include>fodhelper.exe</Include>
+                    <Include>eventvwr.exe</Include>
+                    <Include>compmgmt.msc</Include>
+                </Image>
+            </ProcessCreate>
+        </RuleGroup>
+
+        <!-- ====================================================
+             LATERAL MOVEMENT DETECTION
+             ==================================================== -->
+
+        <!-- Rule 10.1: Lateral Movement - PsExec-like Remote Execution -->
+        <RuleGroup name="Lateral Movement - PsExec Pattern" groupRelation="or">
+            <NetworkConnect onmatch="include">
+                <DestinationPort condition="is">445</DestinationPort> <!-- SMB -->
+                <SourceImage condition="endswith">cmd.exe</SourceImage>
+            </NetworkConnect>
+        </RuleGroup>
+
+        <!-- Rule 10.2: Lateral Movement - WMI Execution -->
+        <RuleGroup name="Lateral Movement - WMI Remote Exec" groupRelation="or">
+            <ProcessCreate onmatch="include">
+                <Image condition="endswith">wmic.exe</Image>
+                <CommandLine condition="contains">node:</CommandLine>
+            </ProcessCreate>
+        </RuleGroup>
+
+        <!-- ====================================================
+             FILELESS MALWARE DETECTION
+             ==================================================== -->
+
+        <!-- Rule 11.1: Fileless - WMI Event Subscription (Persistence) -->
+        <RuleGroup name="Fileless - WMI Persistence" groupRelation="and">
+            <ProcessCreate onmatch="include">
+                <Image condition="endswith">powershell.exe</Image>
+                <CommandLine condition="contains">__EventFilter</CommandLine>
+            </ProcessCreate>
+        </RuleGroup>
+
+        <!-- Rule 11.2: Fileless - Registry Execution -->
+        <RuleGroup name="Fileless - Registry Execution" groupRelation="and">
+            <ProcessCreate onmatch="include">
+                <CommandLine condition="contains">cmd /c</CommandLine>
+                <ParentImage condition="contains">powershell.exe</ParentImage>
+            </ProcessCreate>
+        </RuleGroup>
+
+        <!-- ====================================================
+             DATA EXFILTRATION DETECTION
+             ==================================================== -->
+
+        <!-- Rule 12.1: Data Exfil - Compression Before Transfer -->
+        <RuleGroup name="Data Exfil - Compression" groupRelation="or">
+            <ProcessCreate onmatch="include">
+                <Image condition="endswith any">
+                    <Include>rar.exe</Include>
+                    <Include>7z.exe</Include>
+                    <Include>winzip</Include>
+                </Image>
+            </ProcessCreate>
+        </RuleGroup>
+
+        <!-- Rule 12.2: Data Exfil - Large File Transfer -->
+        <RuleGroup name="Data Exfil - Large Transfer" groupRelation="and">
+            <NetworkConnect onmatch="include">
+                <Image condition="excludes any">
+                    <Exclude>System32</Exclude>
+                    <Exclude>Program Files</Exclude>
+                    <Exclude>Windows</Exclude>
+                    <Exclude>OneDrive</Exclude>
+                </Image>
+                <DestinationPort condition="is any">
+                    <Include>21</Include>   <!-- FTP -->
+                    <Include>443</Include>  <!-- HTTPS -->
+                </DestinationPort>
+            </NetworkConnect>
+        </RuleGroup>
+
+        <!-- ====================================================
+             WEBSHELL DETECTION
+             ==================================================== -->
+
+        <!-- Rule 13.1: Webshell - ASP/ASP.NET Suspicious Activity -->
+        <RuleGroup name="Webshell - ASP Execution" groupRelation="or">
+            <ProcessCreate onmatch="include">
+                <ParentImage condition="contains">aspnet_wp.exe</ParentImage>
+                <Image condition="endswith any">
+                    <Include>cmd.exe</Include>
+                    <Include>powershell.exe</Include>
+                    <Include>wmic.exe</Include>
+                </Image>
+            </ProcessCreate>
+        </RuleGroup>
+
+        <!-- Rule 13.2: Webshell - PHP Execution from Web Root -->
+        <RuleGroup name="Webshell - PHP Execution" groupRelation="or">
+            <ProcessCreate onmatch="include">
+                <CommandLine condition="contains">.php</CommandLine>
+                <Image condition="endswith">php.exe</Image>
+            </ProcessCreate>
+        </RuleGroup>
+
+        <!-- ====================================================
+             GENERIC SUSPICIOUS ACTIVITY
+             ==================================================== -->
+
+        <!-- Rule 14.1: Suspicious Process Creation - Uncommon Parent -->
+        <RuleGroup name="Generic - Suspicious Parent" groupRelation="and">
+            <ProcessCreate onmatch="include">
+                <ParentImage condition="endswith any">
+                    <Include>explorer.exe</Include>
+                    <Include>notepad.exe</Include>
+                    <Include>calc.exe</Include>
+                    <Include>mspaint.exe</Include>
+                </ParentImage>
+                <Image condition="endswith any">
+                    <Include>powershell.exe</Include>
+                    <Include>cmd.exe</Include>
+                    <Include>wmic.exe</Include>
+                    <Include>tasklist.exe</Include>
+                </Image>
+            </ProcessCreate>
+        </RuleGroup>
+
+        <!-- Rule 14.2: Suspicious DLL Load in System Process -->
+        <RuleGroup name="Generic - Suspicious DLL Load" groupRelation="and">
+            <ImageLoad onmatch="include">
+                <TargetFilename condition="contains any">
+                    <Include>Temp\</Include>
+                    <Include>AppData\Local\</Include>
+                    <Include>Users\Public\</Include>
+                </TargetFilename>
+                <Image condition="endswith any">
+                    <Include>svchost.exe</Include>
+                    <Include>lsass.exe</Include>
+                    <Include>services.exe</Include>
+                </Image>
+            </ImageLoad>
+        </RuleGroup>
+
+        <!-- ====================================================
+             ATTACK PHASE DETECTION
+             ==================================================== -->
+
+        <!-- Rule 15.1: Reconnaissance - Network Enumeration -->
+        <RuleGroup name="Reconnaissance - Network Enum" groupRelation="or">
+            <ProcessCreate onmatch="include">
+                <CommandLine condition="contains any">
+                    <Include>ipconfig</Include>
+                    <Include>net view</Include>
+                    <Include>tasklist</Include>
+                    <Include>whoami</Include>
+                    <Include>wmic logicaldisk</Include>
+                </CommandLine>
+            </ProcessCreate>
+        </RuleGroup>
+
+        <!-- Rule 15.2: Defense Evasion - Security Tool Termination -->
+        <RuleGroup name="Defense Evasion - Tool Termination" groupRelation="or">
+            <ProcessCreate onmatch="include">
+                <CommandLine condition="contains any">
+                    <Include>taskkill /im</Include>
+                    <Include>Get-Process | Stop-Process</Include>
+                    <Include>wmic process call terminate</Include>
+                </CommandLine>
+            </ProcessCreate>
+        </RuleGroup>
+
+        <!-- Rule 15.3: Defense Evasion - Firewall Manipulation -->
+        <RuleGroup name="Defense Evasion - Firewall" groupRelation="or">
+            <ProcessCreate onmatch="include">
+                <CommandLine condition="contains any">
+                    <Include>netsh advfirewall</Include>
+                    <Include>netsh firewall</Include>
+                </CommandLine>
+            </ProcessCreate>
+        </RuleGroup>
+
+        <!-- ====================================================
+             EXCLUSIONS & LEGITIMATE ACTIVITY ALLOWLISTING
+             ==================================================== -->
+
+        <!-- Exclude legitimate system processes -->
+        <RuleGroup name="Exclude Legitimate - System Processes" groupRelation="or">
+            <ProcessCreate onmatch="exclude">
+                <Image condition="endswith any">
+                    <Include>System32\svchost.exe</Include>
+                    <Include>System32\services.exe</Include>
+                    <Include>System32\lsass.exe</Include>
+                    <Include>System32\csrss.exe</Include>
+                    <Include>System32\wininit.exe</Include>
+                </Image>
+            </ProcessCreate>
+        </RuleGroup>
+
+        <!-- Exclude legitimate Windows Updates -->
+        <RuleGroup name="Exclude Legitimate - Windows Updates" groupRelation="or">
+            <ProcessCreate onmatch="exclude">
+                <Image condition="contains">Windows\SoftwareDistribution</Image>
+            </ProcessCreate>
+        </RuleGroup>
+
+        <!-- Exclude legitimate admin tools -->
+        <RuleGroup name="Exclude Legitimate - Admin Tools" groupRelation="or">
+            <ProcessCreate onmatch="exclude">
+                <ParentImage condition="contains any">
+                    <Include>Program Files\</Include>
+                    <Include>Program Files (x86)\</Include>
+                </ParentImage>
+                <Image condition="endswith any">
+                    <Include>powershell.exe</Include>
+                    <Include>cmd.exe</Include>
+                </Image>
+                <CommandLine condition="excludes any">
+                    <Exclude>-EncodedCommand</Exclude>
+                    <Exclude>IEX</Exclude>
+                </CommandLine>
+            </ProcessCreate>
+        </RuleGroup>
+
+    </EventFiltering>
+</Sysmon>

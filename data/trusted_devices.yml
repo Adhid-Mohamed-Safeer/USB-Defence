@@ -1,0 +1,33 @@
+trusted_devices:
+- name: Linux_6.14.0-37-generic_xhci-hcd xHCI_Host_Controller
+  product_id: '0002'
+  vendor_id: 1d6b
+- name: SONiX SI_Gaming_Keyboard
+  product_id: '8603'
+  vendor_id: 0c45
+- name: Realtek Bluetooth_Radio
+  product_id: '3526'
+  vendor_id: 13d3
+- name: Linux_6.14.0-37-generic_xhci-hcd xHCI_Host_Controller
+  product_id: '0003'
+  vendor_id: 1d6b
+- name: Azurewave USB2.0_HD_UVC_WebCam
+  product_id: 56a2
+  vendor_id: 13d3
+- name: 214b USB2.0_HUB
+  product_id: '7250'
+  vendor_id: 214b
+- name: Realtek 802.11n_NIC
+  product_id: 818b
+  vendor_id: 0bda
+- name: KTMicro CDS.KT_USB_Audio
+  product_id: '0111'
+  vendor_id: 31b2
+- product: 2.4G_Mouse
+  product_id: '0066'
+  vendor: 1ea7
+  vendor_id: 1ea7
+- product: Cruzer_Blade
+  product_id: '5567'
+  vendor: SanDisk
+  vendor_id: 0781

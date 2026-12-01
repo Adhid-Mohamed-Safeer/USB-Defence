@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>USB Defence</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      overflow: hidden;
+    }
+
+    .titlebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 32px;
+      background: #111827;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      -webkit-app-region: drag;
+      z-index: 9999;
+      user-select: none;
+    }
+
+    .titlebar-title {
+      color: #fff;
+      font-size: 13px;
+      margin-left: 12px;
+    }
+
+    .titlebar-controls {
+      display: flex;
+      height: 100%;
+      -webkit-app-region: no-drag;
+    }
+
+    .titlebar-button {
+      width: 46px;
+      height: 100%;
+      border: none;
+      background: transparent;
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.2s;
+    }
+
+    .titlebar-button:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .titlebar-button.close:hover {
+      background: #e81123;
+    }
+
+    .titlebar-button svg {
+      width: 12px;
+      height: 12px;
+      fill: currentColor;
+    }
+
+    #content {
+      position: absolute;
+      top: 32px;
+      left: 0;
+      right: 0;
+      bottom: 0;
+    }
+
+    iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="titlebar">
+    <div class="titlebar-title">USB Defence</div>
+    <div class="titlebar-controls">
+      <button class="titlebar-button minimize" id="minimize-btn">
+        <svg viewBox="0 0 12 12">
+          <rect width="10" height="1" x="1" y="6"></rect>
+        </svg>
+      </button>
+      <button class="titlebar-button maximize" id="maximize-btn">
+        <svg viewBox="0 0 12 12">
+          <rect width="9" height="9" x="1.5" y="1.5" fill="none" stroke="currentColor"></rect>
+        </svg>
+      </button>
+      <button class="titlebar-button close" id="close-btn">
+        <svg viewBox="0 0 12 12">
+          <polygon fill="currentColor" points="11 1.576 6.583 6 11 10.424 10.424 11 6 6.583 1.576 11 1 10.424 5.417 6 1 1.576 1.576 1 6 5.417 10.424 1"></polygon>
+        </svg>
+      </button>
+    </div>
+  </div>
+  <div id="content">
+    <iframe src="http://localhost:3000/"></iframe>
+  </div>
+
+  <script>
+    const { ipcRenderer } = require('electron');
+
+    document.getElementById('minimize-btn').addEventListener('click', () => {
+      ipcRenderer.send('window-minimize');
+    });
+
+    document.getElementById('maximize-btn').addEventListener('click', () => {
+      ipcRenderer.send('window-maximize');
+    });
+
+    document.getElementById('close-btn').addEventListener('click', () => {
+      ipcRenderer.send('window-close');
+    });
+  </script>
+</body>
+</html>

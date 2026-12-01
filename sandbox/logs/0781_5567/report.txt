@@ -1,0 +1,13 @@
+device_id=0781_5567
+analyse_root=/analyse/0781_5567
+executed_count=1
+errors_count=0
+encrypted_files=0
+ransom_notes=0
+filesystem_encrypt_events=0
+execution_log=/logs/0781_5567/execution.log
+errors_log=/logs/0781_5567/execution_errors.log
+filesystem_activity=/logs/0781_5567/filesystem_activity.log
+processes=/logs/0781_5567/processes.txt
+network_connections=/logs/0781_5567/network_connections.txt
+open_files=/logs/0781_5567/open_files.txt

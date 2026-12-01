@@ -1,0 +1,1387 @@
+/*
+ * COMPREHENSIVE MALWARE DETECTION RULESET
+ * Enterprise-Grade YARA Rules for Multi-Threat Detection
+ * 
+ * Coverage:
+ * - Ransomware (encryption, shadow copy deletion, mass rename)
+ * - RATs & Backdoors (command patterns, C2 callbacks)
+ * - Credential Stealers (browser APIs, LSASS access)
+ * - Keyloggers & Spyware (HID monitoring, screen capture)
+ * - Banking Trojans (hook patterns, DLL injection)
+ * - Botnets & Worms (self-replication, command handling)
+ * - Fileless Malware (PowerShell obfuscation, WMI execution)
+ * - Process Injection (WriteProcessMemory, CreateRemoteThread)
+ * - C2 Beaconing (reverse shells, HTTPS/DNS patterns)
+ * - LOLBins Abuse (rundll32, regsvr32, mshta patterns)
+ * - Persistence (registry, scheduled tasks, startup)
+ * - Privilege Escalation (token impersonation, UAC bypass)
+ * - Lateral Movement (PsExec, WMI, SMB exploitation)
+ * - Webshells (ASP/PHP malicious patterns)
+ * - Supply Chain (signed executable abuse)
+ * - Cloud Malware (AWS/GCP API abuse)
+ * - Insider Threats (data exfil patterns)
+ *
+ * YARA Detection Categories:
+ * 1. Binary/PE Detection (Windows executables)
+ * 2. ELF Detection (Linux executables)
+ * 3. Script Detection (PowerShell, bash, Python)
+ * 4. Memory/Behavioral Detection (runtime patterns)
+ * 5. Network Indicators (C2 patterns, beacon signatures)
+ */
+
+// ========================================================
+// RANSOMWARE DETECTION RULES
+// ========================================================
+
+rule ransomware_encryption_behavior {
+    meta:
+        description = "Detects ransomware-like encryption operations"
+        threat_level = "CRITICAL"
+        mitre_technique = "T1486"
+        author = "usb_defence"
+        date = "2026-01-26"
+    strings:
+        // CryptEncrypt/CryptDecrypt calls
+        $crypt_api_1 = "CryptEncrypt" wide
+        $crypt_api_2 = "CryptDecrypt" wide
+        $crypt_api_3 = "CryptGenKey" wide
+        
+        // AES/RSA encryption patterns
+        $rsa_constant = {
+            4D 5A (FF || 90 || FE) [2] [0-200]
+            "RSA" 00 00 00
+        }
+        $aes_const = {
+            4D 5A (FF || 90 || FE) [2] [0-200]
+            "AES" 00 00 00
+        }
+        
+        // Encryption loop patterns (common in ransomware)
+        $encrypt_loop = {
+            FF 15 ?? ?? ?? ?? 85 C0 7? ?? 8B 45 ?? 48 8D 4D ??
+        }
+        
+        // Shadow copy deletion (vssadmin.exe abuse)
+        $shadow_copy = "vssadmin delete shadows" nocase
+        
+        // Mass file operations
+        $rename_pattern = "FindFirstFileW" wide
+        $move_pattern = "MoveFileW" wide
+        
+        // File extension enumeration for targeting
+        $file_enum = {
+            2E [1-2] (
+                ("doc" 00 00 00) |
+                ("xls" 00 00 00) |
+                ("pdf" 00 00 00) |
+                ("jpg" 00 00 00)
+            )
+        }
+    condition:
+        (
+            uint16(0) == 0x5A4D and // MZ header
+            (
+                (3 of ($crypt_api_*)) or
+                (any of ($rsa_*)) or
+                (any of ($aes_*)) or
+                ($encrypt_loop and 2 of ($crypt_api_*)) or
+                ($shadow_copy) or
+                (all of ($rename_pattern, $move_pattern, $file_enum))
+            )
+        ) or
+        (
+            2 of ($crypt_api_*) and 2 of ($file_enum)
+        )
+}
+
+rule ransomware_file_extensions {
+    meta:
+        description = "Detects files with known ransomware extensions"
+        threat_level = "HIGH"
+        mitre_technique = "T1486"
+    strings:
+        $ext_cerber = ".cerber" nocase
+        $ext_crypt = ".crypt" nocase
+        $ext_locked = ".locked" nocase
+        $ext_wcry = ".wcry" nocase
+        $ext_onion = ".onion" nocase
+        $ext_bitcoin = ".bitcoin" nocase
+        $ext_encrypted = ".encrypted" nocase
+        $ext_locky = ".locky" nocase
+    condition:
+        any of them
+}
+
+rule ransomware_win32_api_pattern {
+    meta:
+        description = "Detects Win32 API call sequences typical of ransomware"
+        threat_level = "HIGH"
+    strings:
+        $seq1 = {
+            FF 15 ?? ?? ?? ?? // call [addr]
+            A1 ?? ?? ?? 00    // mov eax, [addr]
+            FF 15 ?? ?? ?? ?? // call [addr] - CryptGenKey
+            [0-50]
+            FF 15 ?? ?? ?? ?? // call - CryptEncrypt
+        }
+    condition:
+        uint16(0) == 0x5A4D and $seq1
+}
+
+// ========================================================
+// REMOTE ACCESS TROJANS (RATs) & BACKDOORS
+// ========================================================
+
+rule rat_reverse_shell_pattern {
+    meta:
+        description = "Detects reverse shell indicators in executables"
+        threat_level = "CRITICAL"
+        mitre_technique = "T1021,T1571"
+    strings:
+        // Socket creation + connect pattern
+        $sock_create = {
+            B8 01 00 00 00 // mov eax, 1 (AF_INET)
+            [0-20]
+            B9 01 00 00 00 // mov ecx, 1 (SOCK_STREAM)
+        }
+        
+        // WSACONNECT pattern
+        $wsa_connect = "WSAConnect" wide
+        $socket_call = "socket" wide
+        
+        // Common reverse shell strings
+        $shell1 = "cmd.exe /c" wide
+        $shell2 = "/bin/bash -i" wide
+        $shell3 = "/bin/sh -i" wide
+        
+        // TCP callback indicators
+        $tcp_callback = {
+            ?B A0 01 00 00 // mov eax, 0x1A0 (network constant)
+            [0-30]
+            B9 A4 00 00 00 // mov ecx, 0xA4
+        }
+    condition:
+        uint16(0) == 0x5A4D and (
+            $sock_create or
+            ($wsa_connect and $socket_call) or
+            (any of ($shell*) and $socket_call)
+        )
+}
+
+rule rat_backdoor_commandpatterns {
+    meta:
+        description = "Detects command execution patterns common in RATs"
+        threat_level = "HIGH"
+        mitre_technique = "T1059"
+    strings:
+        // Process creation for command execution
+        $create_process = "CreateProcessA" wide
+        $create_process_w = "CreateProcessW" wide
+        
+        // Command prefixes typical of RATs
+        $cmd_exec = "execute" wide
+        $cmd_shell = "shell" wide
+        $cmd_powershell = "powershell" wide nocase
+        
+        // Common RAT command keywords
+        $rat_cmd_1 = "screenshot" wide nocase
+        $rat_cmd_2 = "sysinfo" wide nocase
+        $rat_cmd_3 = "tasklist" wide nocase
+        $rat_cmd_4 = "netstat" wide nocase
+        
+        // Port listening indicators
+        $listen_socket = "listen" wide
+    condition:
+        uint16(0) == 0x5A4D and (
+            (2 of ($create_process*) and 2 of ($rat_cmd_*)) or
+            ($listen_socket and any of ($create_process*))
+        )
+}
+
+rule rat_process_migration {
+    meta:
+        description = "Detects process injection patterns used by RATs for persistence"
+        threat_level = "HIGH"
+        mitre_technique = "T1055"
+    strings:
+        $get_proc_addr = "GetProcAddress" wide
+        $open_process = "OpenProcess" wide
+        $virt_alloc = "VirtualAlloc" wide
+        $write_mem = "WriteProcessMemory" wide
+        $create_remote = "CreateRemoteThread" wide
+        
+        $pattern1 = {
+            FF 15 ?? ?? ?? ?? // call OpenProcess
+            [0-40]
+            FF 15 ?? ?? ?? ?? // call VirtualAllocEx
+            [0-40]
+            FF 15 ?? ?? ?? ?? // call WriteProcessMemory
+        }
+    condition:
+        uint16(0) == 0x5A4D and (
+            (4 of ($get_proc_addr, $open_process, $virt_alloc, $write_mem)) or
+            $pattern1
+        )
+}
+
+// ========================================================
+// CREDENTIAL STEALER DETECTION
+// ========================================================
+
+rule credential_stealer_browser_hooks {
+    meta:
+        description = "Detects credential stealing via browser API hooking"
+        threat_level = "CRITICAL"
+        mitre_technique = "T1003,T1528"
+    strings:
+        // Browser DLL names
+        $chrome_dll = "chrome.dll" wide nocase
+        $firefox_dll = "xul.dll" wide nocase
+        $edge_dll = "msedge.dll" wide nocase
+        
+        // Credential API patterns
+        $cred_ui = "CredUIPromptForCredentials" wide
+        $auth_api = "AuthzGetInformationFromContext" wide
+        
+        // LSASS access (credential dumping)
+        $lsass_process = "lsass.exe" wide nocase
+        $lsass_open = "OpenProcess" wide
+        
+        // Memory read pattern for credential extraction
+        $read_mem = "ReadProcessMemory" wide
+        
+        // Mimikatz-like patterns
+        $mimikatz_string = "sekurlsa" wide nocase
+        $mimikatz_vault = "vault::cred" wide nocase
+        
+        $cred_dump_seq = {
+            FF 15 ?? ?? ?? ?? // call OpenProcess
+            [0-50]
+            FF 15 ?? ?? ?? ?? // call ReadProcessMemory
+        }
+    condition:
+        uint16(0) == 0x5A4D and (
+            (any of ($chrome_dll, $firefox_dll, $edge_dll) and any of ($cred_*)) or
+            ($lsass_process and $read_mem and $lsass_open) or
+            (any of ($mimikatz_*)) or
+            $cred_dump_seq
+        )
+}
+
+rule credential_stealer_registry_access {
+    meta:
+        description = "Detects suspicious registry access for credential theft"
+        threat_level = "HIGH"
+        mitre_technique = "T1552"
+    strings:
+        // Registry paths containing credentials
+        $reg_path_1 = "Software\\\\Internet Explorer\\\\IntelliForms\\\\Storage2" wide nocase
+        $reg_path_2 = "Software\\\\RealVNC\\\\vncserver" wide nocase
+        $reg_path_3 = "Software\\\\Putty" wide nocase
+        
+        // Registry APIs
+        $reg_open = "RegOpenKeyEx" wide
+        $reg_query = "RegQueryValueEx" wide
+        
+        $pattern = {
+            FF 15 ?? ?? ?? ?? // call RegOpenKeyEx
+            [0-30]
+            FF 15 ?? ?? ?? ?? // call RegQueryValueEx
+        }
+    condition:
+        uint16(0) == 0x5A4D and (
+            (any of ($reg_path_*) and 2 of ($reg_*)) or
+            $pattern
+        )
+}
+
+// ========================================================
+// KEYLOGGER & SPYWARE DETECTION
+// ========================================================
+
+rule keylogger_hid_monitoring {
+    meta:
+        description = "Detects keyboard/mouse monitoring behavior"
+        threat_level = "HIGH"
+        mitre_technique = "T1123,T1113"
+    strings:
+        // Raw Input API (keyboards/mice)
+        $raw_input = "GetRawInputData" wide
+        $register_raw = "RegisterRawInputDevices" wide
+        
+        // Window hook setup
+        $set_hook = "SetWindowsHookEx" wide
+        $hook_keyboard = {
+            ?B 02 00 00 00 // mov [reg], 2 (WH_KEYBOARD)
+        }
+        
+        // HID device enumeration
+        $hid_enum = "SetupDiEnumDeviceInterfaces" wide
+        $hid_get = "SetupDiGetDeviceInterfaceDetail" wide
+        
+        // Key capture patterns
+        $msg_getmessage = "GetMessage" wide
+        $msg_peekmessage = "PeekMessage" wide
+        
+        $keylog_pattern = {
+            FF 15 ?? ?? ?? ?? // call SetWindowsHookEx
+            [0-40]
+            FF 15 ?? ?? ?? ?? // call GetMessage/PeekMessage
+        }
+    condition:
+        uint16(0) == 0x5A4D and (
+            ($raw_input and $register_raw) or
+            ($set_hook and $hook_keyboard) or
+            (any of ($hid_*) and 1 of ($msg_*)) or
+            $keylog_pattern
+        )
+}
+
+rule spyware_screen_capture {
+    meta:
+        description = "Detects screen capture capabilities"
+        threat_level = "HIGH"
+        mitre_technique = "T1113"
+    strings:
+        $get_dc = "GetDC" wide
+        $create_compatible = "CreateCompatibleDC" wide
+        $create_dibitmap = "CreateDIBSection" wide
+        $bitblt = "BitBlt" wide
+        $stretchblt = "StretchBlt" wide
+        
+        $screen_capture_seq = {
+            FF 15 ?? ?? ?? ?? // call GetDC
+            [0-30]
+            FF 15 ?? ?? ?? ?? // call CreateCompatibleDC
+            [0-30]
+            FF 15 ?? ?? ?? ?? // call BitBlt/StretchBlt
+        }
+    condition:
+        uint16(0) == 0x5A4D and (
+            (3 of ($get_dc, $create_compatible, $bitblt)) or
+            $screen_capture_seq
+        )
+}
+
+// ========================================================
+// BANKING TROJANS & FINANCIAL MALWARE
+// ========================================================
+
+rule banking_trojan_hook_patterns {
+    meta:
+        description = "Detects financial software API hooking"
+        threat_level = "CRITICAL"
+        mitre_technique = "T1559"
+    strings:
+        // Banking software DLLs
+        $banking_app = "PSTPRX32.DLL" wide nocase // Outlook
+        
+        // HTTP/HTTPS hooking for credential interception
+        $winhttp_dll = "winhttp.dll" wide nocase
+        $wininet_dll = "wininet.dll" wide nocase
+        $ssl_dll = "ssl3_read_bytes" wide nocase
+        
+        // Certificate validation bypass
+        $cert_check_bypass = "CertVerifyCertificateChainPolicy" wide
+        
+        // Form grabbing patterns
+        $send_message = "SendMessage" wide
+        $get_dlgitem = "GetDlgItem" wide
+        
+        $banking_pattern = {
+            FF 15 ?? ?? ?? ?? // call SetWindowsHookEx
+            [0-50]
+            68 ?? ?? ?? 00    // push offset (likely banking service name)
+        }
+    condition:
+        uint16(0) == 0x5A4D and (
+            (any of ($winhttp_dll, $wininet_dll) and $send_message) or
+            ($cert_check_bypass and $winhttp_dll) or
+            $banking_pattern
+        )
+}
+
+rule banking_trojan_transaction_redirection {
+    meta:
+        description = "Detects transaction hijacking attempts"
+        threat_level = "CRITICAL"
+        mitre_technique = "T1187"
+    strings:
+        // Man-in-the-browser indicators
+        $proxy_setup = "InternetSetOption" wide
+        $proxy_value = "ProxyServer" wide
+        
+        // Hosts file modification
+        $hosts_path = "C:\\\\Windows\\\\System32\\\\drivers\\\\etc\\\\hosts" wide nocase
+        
+        // DNS hijacking
+        $dns_set = "DnsQueryEx" wide
+        $dns_config = "SetIfEntry" wide
+        
+        // Traffic redirection
+        $routing_table = "CreateIpForwardEntry" wide
+        
+        $redir_pattern = {
+            68 ?? ?? ?? 00 // push (IP address)
+            [0-40]
+            FF 15 ?? ?? ?? ?? // call network function
+        }
+    condition:
+        uint16(0) == 0x5A4D and (
+            ($proxy_setup and $proxy_value) or
+            ($hosts_path) or
+            (any of ($dns_*) and $routing_table) or
+            $redir_pattern
+        )
+}
+
+// ========================================================
+// BOTNET & WORM DETECTION
+// ========================================================
+
+rule botnet_command_handler {
+    meta:
+        description = "Detects botnet command and control structure"
+        threat_level = "CRITICAL"
+        mitre_technique = "T1571,T1572"
+    strings:
+        // Command parsing patterns
+        $cmd_delimiter = { 7C } // | character
+        $cmd_prefix = { 2F } // / character
+        
+        // Common botnet commands
+        $botcmd_1 = "update" nocase wide
+        $botcmd_2 = "execute" nocase wide
+        $botcmd_3 = "download" nocase wide
+        $botcmd_4 = "upload" nocase wide
+        
+        // Command protocol parsing
+        $cmd_parse = {
+            8B 45 ?? // mov eax, [ebp+var]
+            83 C0 01 // add eax, 1
+            [0-20]
+            80 38 ?? // cmp byte [eax], immediate
+        }
+        
+        // Socket listen for commands
+        $listen_socket = "listen" wide
+        $accept_socket = "accept" wide
+    condition:
+        uint16(0) == 0x5A4D and (
+            (any of ($botcmd_*) and 1 of ($listen_socket, $accept_socket)) or
+            (3 of ($botcmd_*)) or
+            $cmd_parse
+        )
+}
+
+rule botnet_propagation:
+    meta:
+        description = "Detects self-replication and worm behavior"
+        threat_level = "HIGH"
+        mitre_technique = "T1570"
+    strings:
+        // File discovery for spreading
+        $find_first = "FindFirstFile" wide
+        $find_next = "FindNextFile" wide
+        
+        // Network share enumeration
+        $net_enum = "NetShareEnum" wide
+        $net_open_share = "NetOpenShare" wide
+        
+        // UNC path patterns (network shares)
+        $unc_path = "\\\\\\\\" wide
+        
+        // Removable media enumeration
+        $logical_drives = "GetLogicalDrives" wide
+        
+        // Copy file pattern
+        $copy_file = "CopyFile" wide
+        
+        $spread_pattern = {
+            FF 15 ?? ?? ?? ?? // call GetLogicalDrives
+            [0-40]
+            FF 15 ?? ?? ?? ?? // call FindFirstFile
+            [0-40]
+            FF 15 ?? ?? ?? ?? // call CopyFile
+        }
+    condition:
+        uint16(0) == 0x5A4D and (
+            ($find_first and $find_next and $copy_file) or
+            ($logical_drives and $net_enum) or
+            $spread_pattern
+        )
+}
+
+// ========================================================
+// FILELESS MALWARE DETECTION
+// ========================================================
+
+rule fileless_powershell_execution {
+    meta:
+        description = "Detects PowerShell script execution from memory"
+        threat_level = "CRITICAL"
+        mitre_technique = "T1059"
+    strings:
+        // PowerShell obfuscation indicators
+        $ps_encoded = "FromBase64String" wide
+        $ps_compress = "System.Text.Encoding" wide
+        $ps_invoke = "Invoke-Expression" wide nocase
+        $ps_iex = "IEX" wide
+        
+        // PowerShell runtime invocation
+        $ps_runspace = "PowerShell" wide
+        $ps_pipeline = "Pipeline" wide
+        
+        // Deobfuscation patterns
+        $base64_decode = {
+            46 52 4F 4D 42 41 53 45 36 34 // "FROMBASE64"
+        }
+        
+        // Memory execution
+        $assembly_load = "Assembly.Load" wide
+        
+        $fileless_pattern = {
+            68 ?? ?? ?? 00 // push (encoded string)
+            FF 15 ?? ?? ?? ?? // call FromBase64String
+        }
+    condition:
+        (any of ($ps_*)) or
+        ($assembly_load and $ps_invoke) or
+        $fileless_pattern
+}
+
+rule fileless_wmi_execution {
+    meta:
+        description = "Detects WMI-based malware execution"
+        threat_level = "CRITICAL"
+        mitre_technique = "T1047"
+    strings:
+        // WMI COM objects
+        $wmi_class = "WinMgmts:" wide
+        $wmi_win32 = "Win32_Process" wide
+        $wmi_service = "winmgmts:" wide nocase
+        
+        // WMI method calls
+        $wmi_create = "Create" wide
+        $wmi_get = "Get" wide
+        
+        // Event consumers (WMI persistence)
+        $wmi_event = "CommandLineEventConsumer" wide
+        $wmi_filter = "__EventFilter" wide
+        $wmi_binding = "__FilterToConsumerBinding" wide
+        
+        // Remote WMI execution
+        $wmi_remote = "\\\\\\\\." wide
+    condition:
+        (any of ($wmi_class, $wmi_win32, $wmi_service)) and
+        (any of ($wmi_create, $wmi_event))
+}
+
+rule fileless_registry_execution {
+    meta:
+        description = "Detects registry-based code execution"
+        threat_level = "HIGH"
+        mitre_technique = "T1112"
+    strings:
+        // Registry run keys
+        $run_key = "Software\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Run" wide nocase
+        $runonce_key = "Software\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\RunOnce" wide nocase
+        
+        // Malicious registry APIs
+        $reg_set = "RegSetValueEx" wide
+        $reg_create = "RegCreateKeyEx" wide
+        
+        // Encoded execution strings in registry
+        $encod_string = "FromBase64String" wide
+        
+        // Batch file registry execution
+        $batch_reg = "cmd /c" wide nocase
+        
+        $reg_exec_pattern = {
+            FF 15 ?? ?? ?? ?? // call RegCreateKeyEx
+            [0-40]
+            FF 15 ?? ?? ?? ?? // call RegSetValueEx
+        }
+    condition:
+        (any of ($run_key, $runonce_key)) and
+        (2 of ($reg_set, $reg_create)) or
+        ($batch_reg and $reg_set)
+}
+
+// ========================================================
+// PROCESS INJECTION DETECTION
+// ========================================================
+
+rule process_injection_writemem:
+    meta:
+        description = "Detects process memory injection via WriteProcessMemory"
+        threat_level = "CRITICAL"
+        mitre_technique = "T1055"
+    strings:
+        $write_mem = "WriteProcessMemory" wide
+        $open_proc = "OpenProcess" wide
+        $virt_alloc = "VirtualAllocEx" wide
+        $virt_protect = "VirtualProtectEx" wide
+        
+        // Injection payload markers
+        $shellcode_xor = {
+            90 90 90 // NOP sled
+            [0-100]
+            8A 06 // mov al, [esi]
+            32 06 // xor al, [esi]
+        }
+        
+        // Thread creation for injection
+        $remote_thread = "CreateRemoteThread" wide
+        $resume_thread = "ResumeThread" wide
+        
+        $injection_seq = {
+            FF 15 ?? ?? ?? ?? // call OpenProcess
+            [0-30]
+            FF 15 ?? ?? ?? ?? // call VirtualAllocEx
+            [0-30]
+            FF 15 ?? ?? ?? ?? // call WriteProcessMemory
+            [0-30]
+            FF 15 ?? ?? ?? ?? // call CreateRemoteThread
+        }
+    condition:
+        uint16(0) == 0x5A4D and (
+            (all of ($write_mem, $open_proc, $virt_alloc)) or
+            ($write_mem and $remote_thread) or
+            $injection_seq
+        )
+}
+
+rule process_injection_reflective_dll {
+    meta:
+        description = "Detects reflective DLL injection (memory-only DLL loading)"
+        threat_level = "CRITICAL"
+        mitre_technique = "T1055"
+    strings:
+        // Reflective loader signatures
+        $reflective_sig = {
+            55 8B EC 83 EC 14 8B 45 08 // function prologue pattern
+            [0-100]
+            48 63 65 44 // mov r8, [rbp+0x44]
+        }
+        
+        // Manual PE header parsing
+        $pe_magic = { 4D 5A } // MZ header
+        $pe_reloc = { 00 30 00 00 } // .reloc section
+        
+        // DLL export enumeration
+        $get_export = {
+            8B ?? 3C // mov eax, [base+0x3C] - PE offset
+            [0-20]
+            8B ?? 78 // mov edx, [eax+0x78] - Export table offset
+        }
+        
+        // GetProcAddress import resolution
+        $getprocaddr = "GetProcAddress" wide
+    condition:
+        uint16(0) == 0x5A4D and (
+            $reflective_sig or
+            ($getprocaddr and 2 of ($pe_magic, $pe_reloc))
+        )
+}
+
+rule process_injection_createremotethread {
+    meta:
+        description = "Detects CreateRemoteThread injection pattern"
+        threat_level = "CRITICAL"
+        mitre_technique = "T1055"
+    strings:
+        $create_remote = "CreateRemoteThread" wide
+        $open_process = "OpenProcess" wide
+        $virt_alloc = "VirtualAllocEx" wide
+        $write_mem = "WriteProcessMemory" wide
+        
+        // API call sequencing (typical injection flow)
+        $sequence1 = {
+            // OpenProcess
+            FF 15 ?? ?? ?? ??
+            8B D8 // mov ebx, eax
+            [0-50]
+            // VirtualAllocEx
+            FF 15 ?? ?? ?? ??
+            [0-50]
+            // WriteProcessMemory
+            FF 15 ?? ?? ?? ??
+            [0-50]
+            // CreateRemoteThread
+            FF 15 ?? ?? ?? ??
+        }
+    condition:
+        uint16(0) == 0x5A4D and (
+            (all of ($create_remote, $open_process, $write_mem)) or
+            $sequence1
+        )
+}
+
+// ========================================================
+// C2 BEACONING & COMMAND & CONTROL DETECTION
+// ========================================================
+
+rule c2_reverse_shell_connection {
+    meta:
+        description = "Detects reverse shell command & control patterns"
+        threat_level = "CRITICAL"
+        mitre_technique = "T1071,T1572"
+    strings:
+        // Socket operations
+        $wsastartup = "WSAStartup" wide
+        $socket = "socket" wide
+        $connect = "connect" wide
+        
+        // Shell execution combined with socket
+        $shell_cmd = "/bin/sh" wide
+        $shell_bash = "/bin/bash" wide
+        $shell_win = "cmd.exe" wide
+        
+        // Reverse shell redirection (stdin/stdout)
+        $dup2 = "dup2" wide
+        $winsock_seq = {
+            FF 15 ?? ?? ?? ?? // call WSAStartup
+            [0-50]
+            FF 15 ?? ?? ?? ?? // call socket
+            [0-50]
+            FF 15 ?? ?? ?? ?? // call connect
+        }
+    condition:
+        uint16(0) == 0x5A4D and (
+            ($wsastartup and $connect and any of ($shell_*)) or
+            $winsock_seq
+        )
+}
+
+rule c2_https_beacon {
+    meta:
+        description = "Detects HTTPS-based C2 beaconing"
+        threat_level = "HIGH"
+        mitre_technique = "T1071"
+    strings:
+        // HTTPS library usage
+        $openssl = "OpenSSL" wide
+        $mbedtls = "mbedtls" wide
+        $libcurl = "curl" wide
+        
+        // HTTP/HTTPS constants
+        $https_proto = "https://" wide nocase
+        $http_proto = "http://" wide nocase
+        
+        // Beacon patterns (periodic check-ins)
+        $sleep_call = "sleep" wide
+        $timer = "SetTimer" wide
+        
+        // POST data indicators
+        $post_method = "POST" wide
+        $content_type = "Content-Type" wide
+        
+        // Interval beaconing pattern
+        $beacon_loop = {
+            FF 15 ?? ?? ?? ?? // call sleep/timer
+            [0-100]
+            FF 15 ?? ?? ?? ?? // call network request
+        }
+    condition:
+        (any of ($openssl, $mbedtls, $libcurl)) and
+        (any of ($https_proto, $http_proto)) and
+        (any of ($sleep_call, $timer, $beacon_loop))
+}
+
+rule c2_dns_tunnel {
+    meta:
+        description = "Detects DNS tunneling for command exfiltration"
+        threat_level = "HIGH"
+        mitre_technique = "T1048"
+    strings:
+        // DNS query functions
+        $dns_query = "DnsQuery" wide
+        $gethost = "gethostbyname" wide
+        $dns_query_ex = "DnsQueryEx" wide
+        
+        // Suspicious query patterns
+        // Long subdomain (typically encoded data)
+        $long_subdomain = /[a-z0-9]{50,}\./ nocase
+        
+        // Base32 in subdomain (common for encoding)
+        $base32_subdomain = /[a-z2-7]{20,}\./ nocase
+        
+        // Frequent DNS queries (beacon pattern)
+        $dns_loop = {
+            FF 15 ?? ?? ?? ?? // call DnsQuery
+            [0-50]
+            83 ?? 00 // cmp result, 0
+            7? ?? // conditional jump
+            EB ?? // jmp back to start
+        }
+    condition:
+        (any of ($dns_query, $gethost)) and
+        (any of ($long_subdomain, $base32_subdomain, $dns_loop))
+}
+
+// ========================================================
+// LOLBins (Living off the Land Binaries) ABUSE
+// ========================================================
+
+rule lolbin_rundll32_abuse {
+    meta:
+        description = "Detects rundll32.exe misuse for code execution"
+        threat_level = "HIGH"
+        mitre_technique = "T1218"
+    strings:
+        $rundll32 = "rundll32.exe" wide nocase
+        
+        // Suspicious DLL paths
+        $system_temp = "\\\\Temp\\\\" wide nocase
+        $appdata = "\\\\AppData\\\\" wide nocase
+        
+        // Command line patterns
+        $cmd_pipe = "rundll32" nocase
+        
+        // Non-standard entry points
+        $entry_start = ",Start" nocase wide
+        $entry_run = ",Run" nocase wide
+        
+        // JavaScript execution
+        $js_script = ".js" nocase wide
+        $js_execute = "javascript:" nocase wide
+    condition:
+        $rundll32 or (
+            ($system_temp or $appdata) and
+            (any of ($entry_start, $entry_run, $js_script))
+        )
+}
+
+rule lolbin_regsvr32_abuse {
+    meta:
+        description = "Detects regsvr32.exe misuse for execution"
+        threat_level = "HIGH"
+        mitre_technique = "T1218"
+    strings:
+        $regsvr32 = "regsvr32.exe" wide nocase
+        
+        // Suspicious flags
+        $silent_flag = "/s" nocase wide
+        $bypass_flag = "/i:" nocase wide
+        
+        // Unusual script files
+        $script_ext = /\.(js|vbs|ps1|bat)/ nocase
+        
+        // URL execution
+        $http_url = "http://" wide nocase
+        $https_url = "https://" wide nocase
+    condition:
+        $regsvr32 and (
+            any of ($silent_flag, $bypass_flag, $script_ext, $http_url, $https_url)
+        )
+}
+
+rule lolbin_mshta_abuse {
+    meta:
+        description = "Detects mshta.exe HTML Application execution abuse"
+        threat_level = "HIGH"
+        mitre_technique = "T1218"
+    strings:
+        $mshta = "mshta.exe" wide nocase
+        
+        // Remote script execution
+        $http_script = "http://" wide nocase
+        $https_script = "https://" wide nocase
+        $file_protocol = "file://" wide nocase
+        
+        // VBScript/JavaScript embedded
+        $vbscript_tag = "<script" wide nocase
+        $event_handler = "onload=" wide nocase
+    condition:
+        $mshta and (
+            any of ($http_script, $https_script, $vbscript_tag, $event_handler)
+        )
+}
+
+// ========================================================
+// PERSISTENCE MECHANISMS
+// ========================================================
+
+rule persistence_registry_runkey:
+    meta:
+        description = "Detects registry run key manipulation for persistence"
+        threat_level = "HIGH"
+        mitre_technique = "T1547"
+    strings:
+        // Run key paths
+        $run_key = "Software\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Run" wide nocase
+        $runonce = "RunOnce" wide nocase
+        
+        // Registry operations
+        $reg_set = "RegSetValueEx" wide
+        $reg_create = "RegCreateKeyEx" wide
+        
+        // Suspicious exe paths
+        $temp_exe = "\\\\Temp\\\\" wide nocase
+        $appdata_exe = "\\\\AppData\\\\" wide nocase
+    condition:
+        (any of ($run_key, $runonce)) and
+        (any of ($reg_set, $reg_create)) and
+        (any of ($temp_exe, $appdata_exe))
+}
+
+rule persistence_scheduled_task:
+    meta:
+        description = "Detects scheduled task creation for persistence"
+        threat_level = "HIGH"
+        mitre_technique = "T1053"
+    strings:
+        // Task scheduler APIs
+        $schedsvc = "schedsvc" wide
+        $task_create = "ITaskFolder::CreateTask" wide
+        $task_register = "RegisterTaskDefinition" wide
+        
+        // Command line indicators
+        $schtasks = "schtasks" wide
+        $task_create_cmd = "/create" wide nocase
+        
+        // Suspicious times
+        $midnight = "00:00" wide
+        $boot_time = "onstart" wide nocase
+        $logon_time = "onlogon" wide nocase
+    condition:
+        (any of ($schedsvc, $task_create, $task_register, $schtasks)) and
+        (any of ($task_create_cmd, $midnight, $boot_time, $logon_time))
+}
+
+rule persistence_service_creation:
+    meta:
+        description = "Detects malicious service installation"
+        threat_level = "HIGH"
+        mitre_technique = "T1543"
+    strings:
+        // Service APIs
+        $open_scm = "OpenSCManager" wide
+        $create_service = "CreateService" wide
+        $start_service = "StartService" wide
+        
+        // Command line
+        $net_start = "net start" wide nocase
+        $sc_create = "sc create" wide nocase
+        
+        // Suspicious service indicators
+        $service_pattern = {
+            FF 15 ?? ?? ?? ?? // call OpenSCManager
+            [0-50]
+            FF 15 ?? ?? ?? ?? // call CreateService
+        }
+    condition:
+        uint16(0) == 0x5A4D and (
+            (3 of ($open_scm, $create_service, $start_service)) or
+            $service_pattern
+        )
+}
+
+rule persistence_startup_folder:
+    meta:
+        description = "Detects startup folder abuse for persistence"
+        threat_level = "HIGH"
+        mitre_technique = "T1547"
+    strings:
+        // Windows startup paths
+        $startup_path = "\\\\Microsoft\\\\Windows\\\\Start Menu\\\\Programs\\\\Startup" wide nocase
+        $startup_cmd = "Startup" wide nocase
+        
+        // Common temp/appdata paths
+        $temp_path = "\\\\Temp\\\\" wide nocase
+        $appdata_path = "\\\\AppData\\\\Roaming\\\\" wide nocase
+        
+        // File copy operations
+        $copy_file = "CopyFile" wide
+        $move_file = "MoveFile" wide
+        
+        $persist_pattern = {
+            68 ?? ?? ?? 00 // push (startup path)
+            [0-50]
+            FF 15 ?? ?? ?? ?? // call CopyFile
+        }
+    condition:
+        uint16(0) == 0x5A4D and (
+            ($startup_path and any of ($copy_file, $move_file)) or
+            $persist_pattern
+        )
+}
+
+// ========================================================
+// PRIVILEGE ESCALATION
+// ========================================================
+
+rule privilege_escalation_token_impersonation:
+    meta:
+        description = "Detects token impersonation for privilege escalation"
+        threat_level = "HIGH"
+        mitre_technique = "T1134"
+    strings:
+        // Token APIs
+        $open_process_token = "OpenProcessToken" wide
+        $duplicate_token = "DuplicateToken" wide
+        $impersonate_token = "ImpersonateLoggedOnUser" wide
+        
+        // Process elevation patterns
+        $create_process_with_token = "CreateProcessWithToken" wide
+        
+        $token_pattern = {
+            FF 15 ?? ?? ?? ?? // call OpenProcessToken
+            [0-30]
+            FF 15 ?? ?? ?? ?? // call DuplicateToken
+            [0-30]
+            FF 15 ?? ?? ?? ?? // call CreateProcessWithToken
+        }
+    condition:
+        uint16(0) == 0x5A4D and (
+            (all of ($open_process_token, $duplicate_token, $impersonate_token)) or
+            $token_pattern
+        )
+}
+
+rule privilege_escalation_uac_bypass:
+    meta:
+        description = "Detects UAC bypass techniques"
+        threat_level = "CRITICAL"
+        mitre_technique = "T1548"
+    strings:
+        // UAC bypass vectors
+        $eventvwr = "eventvwr.exe" wide nocase
+        $fodhelper = "fodhelper.exe" wide nocase
+        $compmgmt = "compmgmt.msc" wide nocase
+        
+        // Registry elevation paths
+        $uac_bypass_key = "\\\\Environment\\\\WINDIR" wide nocase
+        
+        // Token elevation
+        $elevate = "runas" wide nocase
+        
+        // Manifest tampering
+        $manifest_bypass = {
+            3C 6D 61 6E 69 66 65 73 74 // "<manifest"
+            [0-200]
+            75 61 63 // "uac"
+        }
+    condition:
+        (any of ($eventvwr, $fodhelper, $compmgmt)) or
+        $uac_bypass_key or
+        $manifest_bypass
+}
+
+// ========================================================
+// LATERAL MOVEMENT
+// ========================================================
+
+rule lateral_movement_psexec_pattern:
+    meta:
+        description = "Detects PsExec-like lateral movement"
+        threat_level = "HIGH"
+        mitre_technique = "T1021"
+    strings:
+        // Named pipe indicators
+        $pipe_psexec = "\\\\.\\\\pipe\\\\psexec" wide nocase
+        
+        // SMB share access
+        $admin_share = "Admin$" wide
+        $ipc_share = "IPC$" wide
+        
+        // Remote service creation
+        $service_create = "CreateService" wide
+        $remote_exec = "\\\\\\\\MACHINE\\\\Admin$" wide nocase
+        
+        $psexec_pattern = {
+            68 ?? ?? ?? 00 // push (admin share path)
+            [0-50]
+            FF 15 ?? ?? ?? ?? // call CreateService
+        }
+    condition:
+        uint16(0) == 0x5A4D and (
+            $pipe_psexec or
+            (($admin_share or $ipc_share) and $service_create)
+        )
+}
+
+rule lateral_movement_wmi_exec:
+    meta:
+        description = "Detects WMI-based lateral movement"
+        threat_level = "HIGH"
+        mitre_technique = "T1047"
+    strings:
+        // WMI execution
+        $wmi_process = "Win32_Process" wide
+        $wmi_method = "Create" wide
+        
+        // Remote connections
+        $remote_connect = "\\\\\\\\" wide // UNC path
+        $wmi_remote = "ConnectServer" wide
+        
+        // Network scope
+        $computer_scope = "Computer" wide
+    condition:
+        (all of ($wmi_process, $wmi_method, $remote_connect))
+}
+
+// ========================================================
+// WEBSHELL DETECTION
+// ========================================================
+
+rule webshell_asp_execution:
+    meta:
+        description = "Detects ASP-based webshell indicators"
+        threat_level = "CRITICAL"
+        mitre_technique = "T1190"
+    strings:
+        // ASP scripting
+        $asp_tag = "<%@" nocase
+        $asp_script = "<script runat=server" nocase wide
+        
+        // Dangerous ASP methods
+        $execute_global = "Execute" wide
+        $eval_code = "Eval" wide
+        
+        // Shell command execution
+        $shell_obj = "WScript.Shell" wide
+        $exec_method = ".Exec" wide
+        
+        // Output manipulation
+        $response_write = "Response.Write" wide
+        
+        $webshell_pattern = /<script[^>]*runat=server[^>]*>.*Execute/ nocase
+    condition:
+        (any of ($asp_tag, $asp_script)) and
+        (any of ($execute_global, $eval_code, $shell_obj)) or
+        $webshell_pattern
+}
+
+rule webshell_php_execution:
+    meta:
+        description = "Detects PHP-based webshell indicators"
+        threat_level = "CRITICAL"
+        mitre_technique = "T1190"
+    strings:
+        // PHP tags
+        $php_tag = "<?php" nocase
+        $php_short = "<?" nocase
+        
+        // Dangerous PHP functions
+        $system_call = "system(" nocase
+        $exec_call = "exec(" nocase
+        $passthru = "passthru(" nocase
+        $shell_exec = "shell_exec(" nocase
+        
+        // HTTP parameter access
+        $get_param = "$_GET" wide
+        $post_param = "$_POST" wide
+        
+        // Output encoding
+        $base64_decode = "base64_decode" wide nocase
+        
+        $php_webshell = /<?php.*\$_(GET|POST|REQUEST).*\$([^=]*exec|system)/i
+    condition:
+        (any of ($php_tag, $php_short)) and
+        (any of ($system_call, $exec_call, $passthru)) or
+        $php_webshell
+}
+
+// ========================================================
+// SUPPLY CHAIN COMPROMISE
+// ========================================================
+
+rule supply_chain_signed_malware:
+    meta:
+        description = "Detects signed executables performing suspicious actions"
+        threat_level = "CRITICAL"
+        mitre_technique = "T1535"
+    strings:
+        // Known legitimate signed executables
+        $signed_app = /^(System32|Program Files|Program Files \(x86\))/ nocase
+        
+        // Suspicious behavior from signed apps
+        $drop_file = "WriteFile" wide
+        $network_connect = "WSAConnect" wide
+        $process_inject = "WriteProcessMemory" wide
+        
+        // Command execution from unexpected context
+        $cmd_exec = "ShellExecute" wide
+        
+        $supply_chain_pattern = {
+            // Legitimate signed PE
+            4D 5A
+            [0-512]
+            // But contains injection code
+            FF 15 ?? ?? ?? ?? // call WriteProcessMemory
+            FF 15 ?? ?? ?? ?? // call CreateRemoteThread
+        }
+    condition:
+        uint16(0) == 0x5A4D and (
+            (any of ($drop_file, $network_connect, $process_inject) and $cmd_exec) or
+            $supply_chain_pattern
+        )
+}
+
+// ========================================================
+// CLOUD MALWARE - AWS/GCP/AZURE API ABUSE
+// ========================================================
+
+rule cloud_malware_aws_abuse:
+    meta:
+        description = "Detects AWS API abuse for malicious purposes"
+        threat_level = "CRITICAL"
+        mitre_technique = "T1583"
+    strings:
+        // AWS SDK usage
+        $aws_sdk = "aws-sdk" wide nocase
+        $boto3 = "boto3" wide nocase
+        
+        // Suspicious AWS calls
+        $launch_instance = "run_instances" wide nocase
+        $copy_snapshot = "copy_snapshot" wide nocase
+        $get_credentials = "get_credentials" wide nocase
+        
+        // Data exfiltration via S3
+        $s3_upload = "put_object" wide nocase
+        $bucket_enum = "list_buckets" wide nocase
+        
+        // Crypto mining indicators
+        $gpu_instance = "g2|g3|p2|p3" wide nocase
+    condition:
+        (any of ($aws_sdk, $boto3)) and
+        (any of ($launch_instance, $s3_upload, $get_credentials))
+}
+
+rule cloud_malware_gcp_abuse:
+    meta:
+        description = "Detects GCP API abuse"
+        threat_level = "CRITICAL"
+        mitre_technique = "T1583"
+    strings:
+        // GCP SDK
+        $gcp_sdk = "google-cloud" wide nocase
+        $gcp_auth = "credentials.json" wide nocase
+        
+        // Suspicious GCP operations
+        $compute_create = "instances.create" wide nocase
+        $storage_upload = "storage.buckets.create" wide nocase
+        $iam_enum = "iam.serviceAccounts.list" wide nocase
+    condition:
+        (any of ($gcp_sdk, $gcp_auth)) and
+        (any of ($compute_create, $storage_upload, $iam_enum))
+}
+
+// ========================================================
+// INSIDER THREAT / DATA EXFILTRATION
+// ========================================================
+
+rule insider_threat_data_exfil:
+    meta:
+        description = "Detects bulk data exfiltration patterns"
+        threat_level = "CRITICAL"
+        mitre_technique = "T1041"
+    strings:
+        // Compression before exfil
+        $rar_exec = "rar.exe" wide nocase
+        $7zip_exec = "7z.exe" wide nocase
+        $zip_lib = "zlib" wide nocase
+        
+        // Large file operations
+        $read_large = "ReadFile" wide
+        $write_large = "WriteFile" wide
+        
+        // Network exfil
+        $ftp_send = "FTP" wide
+        $http_post = "POST" wide
+        
+        // Target sensitive files
+        $doc_path = ".doc" nocase wide
+        $db_path = ".db" nocase wide
+        $sql_path = ".sql" nocase wide
+        
+        $exfil_pattern = {
+            FF 15 ?? ?? ?? ?? // call compression
+            [0-100]
+            FF 15 ?? ?? ?? ?? // call network send
+        }
+    condition:
+        uint16(0) == 0x5A4D and (
+            (any of ($rar_exec, $7zip_exec) and any of ($ftp_send, $http_post)) or
+            (3 of ($read_large, $write_large, $ftp_send)) or
+            $exfil_pattern
+        )
+}
+
+// ========================================================
+// MEMORY & BEHAVIORAL RULES (RUNTIME DETECTION)
+// ========================================================
+
+rule memory_shellcode_detection:
+    meta:
+        description = "Detects raw shellcode patterns in memory/loaded modules"
+        threat_level = "CRITICAL"
+        mitre_technique = "T1055"
+    strings:
+        // Common shellcode patterns
+        $nop_sled = { 90 90 90 90 90 90 90 90 }
+        
+        // x86 shellcode prologue
+        $shellcode_x86 = {
+            55           // push rbp
+            48 89 E5     // mov rbp, rsp
+            48 83 EC ??  // sub rsp, constant
+        }
+        
+        // x64 shellcode
+        $shellcode_x64 = {
+            55           // push rbp
+            48 89 E5     // mov rbp, rsp
+            48 8D ?? ?? ?? // lea instruction (position independent)
+        }
+        
+        // Shellcode execution indicators
+        $jmp_rsp = { FF E4 } // jmp esp
+        $jmp_rcx = { FF E1 } // jmp rcx
+    condition:
+        (any of ($shellcode_x86, $shellcode_x64)) and
+        (any of ($jmp_rsp, $jmp_rcx))
+}
+
+// ========================================================
+// GENERIC MALWARE INDICATORS
+// ========================================================
+
+rule generic_suspicious_imports:
+    meta:
+        description = "Detects suspicious import combinations"
+        threat_level = "MEDIUM"
+    strings:
+        $kernel32 = "kernel32.dll" wide nocase
+        $ntdll = "ntdll.dll" wide nocase
+        $advapi32 = "advapi32.dll" wide nocase
+        
+        $remote_thread = "CreateRemoteThread" wide
+        $write_mem = "WriteProcessMemory" wide
+        $virtual_alloc = "VirtualAllocEx" wide
+        $hook_api = "SetWindowsHookEx" wide
+        $dup_token = "DuplicateToken" wide
+    condition:
+        uint16(0) == 0x5A4D and
+        3 of ($remote_thread, $write_mem, $virtual_alloc, $hook_api, $dup_token)
+}
+
+// Linux-specific malware patterns
+rule elf_malware_pattern:
+    meta:
+        description = "Detects common Linux malware indicators"
+        threat_level = "HIGH"
+    strings:
+        $elf_header = { 7F 45 4C 46 } // ELF magic
+        $bash_exec = "/bin/bash" 
+        $sh_exec = "/bin/sh"
+        $nc_shell = "nc -l" 
+        $reverse_shell = { 2F 62 69 6E 2F 62 61 73 68 } // /bin/bash
+    condition:
+        $elf_header and (
+            ($bash_exec and 1 of ($nc_shell, $reverse_shell)) or
+            (2 of ($bash_exec, $sh_exec, $nc_shell))
+        )
+}

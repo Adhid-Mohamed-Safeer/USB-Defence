@@ -1,0 +1,5 @@
+/analyse/0781_5567:
+ransomware_simulator.sh
+victim_data
+
+/analyse/0781_5567/victim_data:

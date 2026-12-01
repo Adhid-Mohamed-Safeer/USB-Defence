@@ -1,0 +1,216 @@
+[1 - Suricata-Main] 2026-02-08 16:10:50 Notice: suricata: This is Suricata version 8.0.3 RELEASE running in SYSTEM mode
+[1 - Suricata-Main] 2026-02-08 16:10:50 Info: cpu: CPUs/cores online: 8
+[1 - Suricata-Main] 2026-02-08 16:10:50 Info: suricata: Setting engine mode to IDS mode by default
+[1 - Suricata-Main] 2026-02-08 16:10:50 Info: exception-policy: master exception-policy set to: auto
+[1 - Suricata-Main] 2026-02-08 16:10:50 Info: conf: Running in live mode, activating unix socket
+[1 - Suricata-Main] 2026-02-08 16:10:50 Info: logopenfile: fast output device (regular) initialized: fast.log
+[1 - Suricata-Main] 2026-02-08 16:10:50 Info: logopenfile: eve-log output device (regular) initialized: eve.json
+[1 - Suricata-Main] 2026-02-08 16:10:50 Info: logopenfile: stats output device (regular) initialized: stats.log
+[1 - Suricata-Main] 2026-02-08 16:10:50 Warning: detect: No rule files match the pattern /var/lib/suricata/rules/suricata.rules
+[1 - Suricata-Main] 2026-02-08 16:10:50 Warning: detect: 1 rule files specified, but no rules were loaded!
+[1 - Suricata-Main] 2026-02-08 16:10:50 Info: threshold-config: Threshold config parsed: 0 rule(s) found
+[1 - Suricata-Main] 2026-02-08 16:10:50 Info: detect: 0 signatures processed. 0 are IP-only rules, 0 are inspecting packet payload, 0 inspect application layer, 0 are decoder event only
+[1 - Suricata-Main] 2026-02-08 16:10:50 Notice: mpm-hs: Rule group caching - loaded: 0 newly cached: 0 total cacheable: 0
+[1 - Suricata-Main] 2026-02-08 16:10:50 Info: unix-manager: unix socket '/var/run/suricata/suricata-command.socket'
+[1 - Suricata-Main] 2026-02-08 16:10:50 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 16:10:50 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 16:10:50 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 16:10:50 Info: runmodes: eth0: creating 8 threads
+[17 - W#01-eth0] 2026-02-08 16:10:50 Info: ioctl: eth0: MTU 1500
+[1 - Suricata-Main] 2026-02-08 16:10:50 Notice: threads: Threads created -> W: 8 FM: 1 FR: 1   Engine started.
+[1 - Suricata-Main] 2026-02-08 16:45:07 Notice: suricata: Signal Received.  Stopping engine.
+[1 - Suricata-Main] 2026-02-08 16:45:08 Info: suricata: time elapsed 2058.491s
+[1 - Suricata-Main] 2026-02-08 16:45:09 Info: counters: Alerts: 0
+[1 - Suricata-Main] 2026-02-08 16:45:09 Notice: device: eth0: packets: 10, drops: 0 (0.00%), invalid chksum: 0
+[1 - Suricata-Main] 2026-02-08 16:45:09 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 16:45:09 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 16:45:09 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 16:45:52 Notice: suricata: This is Suricata version 8.0.3 RELEASE running in SYSTEM mode
+[1 - Suricata-Main] 2026-02-08 16:45:52 Info: cpu: CPUs/cores online: 8
+[1 - Suricata-Main] 2026-02-08 16:45:52 Info: suricata: Setting engine mode to IDS mode by default
+[1 - Suricata-Main] 2026-02-08 16:45:52 Info: exception-policy: master exception-policy set to: auto
+[1 - Suricata-Main] 2026-02-08 16:45:52 Info: conf: Running in live mode, activating unix socket
+[1 - Suricata-Main] 2026-02-08 16:45:52 Info: logopenfile: fast output device (regular) initialized: fast.log
+[1 - Suricata-Main] 2026-02-08 16:45:52 Info: logopenfile: eve-log output device (regular) initialized: eve.json
+[1 - Suricata-Main] 2026-02-08 16:45:52 Info: logopenfile: stats output device (regular) initialized: stats.log
+[1 - Suricata-Main] 2026-02-08 16:45:52 Warning: detect: No rule files match the pattern /var/lib/suricata/rules/suricata.rules
+[1 - Suricata-Main] 2026-02-08 16:45:52 Warning: detect: 1 rule files specified, but no rules were loaded!
+[1 - Suricata-Main] 2026-02-08 16:45:52 Info: threshold-config: Threshold config parsed: 0 rule(s) found
+[1 - Suricata-Main] 2026-02-08 16:45:52 Info: detect: 0 signatures processed. 0 are IP-only rules, 0 are inspecting packet payload, 0 inspect application layer, 0 are decoder event only
+[1 - Suricata-Main] 2026-02-08 16:45:52 Notice: mpm-hs: Rule group caching - loaded: 0 newly cached: 0 total cacheable: 0
+[1 - Suricata-Main] 2026-02-08 16:45:52 Info: unix-manager: unix socket '/var/run/suricata/suricata-command.socket'
+[1 - Suricata-Main] 2026-02-08 16:45:52 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 16:45:52 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 16:45:52 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 16:45:52 Info: runmodes: eth0: creating 8 threads
+[17 - W#01-eth0] 2026-02-08 16:45:52 Info: ioctl: eth0: MTU 1500
+[1 - Suricata-Main] 2026-02-08 16:45:53 Notice: threads: Threads created -> W: 8 FM: 1 FR: 1   Engine started.
+[1 - Suricata-Main] 2026-02-08 16:46:57 Notice: suricata: Signal Received.  Stopping engine.
+[1 - Suricata-Main] 2026-02-08 16:46:57 Info: suricata: time elapsed 64.957s
+[1 - Suricata-Main] 2026-02-08 16:46:58 Info: counters: Alerts: 0
+[1 - Suricata-Main] 2026-02-08 16:46:58 Notice: device: eth0: packets: 5, drops: 0 (0.00%), invalid chksum: 0
+[1 - Suricata-Main] 2026-02-08 16:46:58 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 16:46:58 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 16:46:58 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 16:47:44 Notice: suricata: This is Suricata version 8.0.3 RELEASE running in SYSTEM mode
+[1 - Suricata-Main] 2026-02-08 16:47:44 Info: cpu: CPUs/cores online: 8
+[1 - Suricata-Main] 2026-02-08 16:47:44 Info: suricata: Setting engine mode to IDS mode by default
+[1 - Suricata-Main] 2026-02-08 16:47:44 Info: exception-policy: master exception-policy set to: auto
+[1 - Suricata-Main] 2026-02-08 16:47:44 Info: conf: Running in live mode, activating unix socket
+[1 - Suricata-Main] 2026-02-08 16:47:44 Info: logopenfile: fast output device (regular) initialized: fast.log
+[1 - Suricata-Main] 2026-02-08 16:47:44 Info: logopenfile: eve-log output device (regular) initialized: eve.json
+[1 - Suricata-Main] 2026-02-08 16:47:44 Info: logopenfile: stats output device (regular) initialized: stats.log
+[1 - Suricata-Main] 2026-02-08 16:47:44 Warning: detect: No rule files match the pattern /var/lib/suricata/rules/suricata.rules
+[1 - Suricata-Main] 2026-02-08 16:47:44 Warning: detect: 1 rule files specified, but no rules were loaded!
+[1 - Suricata-Main] 2026-02-08 16:47:44 Info: threshold-config: Threshold config parsed: 0 rule(s) found
+[1 - Suricata-Main] 2026-02-08 16:47:44 Info: detect: 0 signatures processed. 0 are IP-only rules, 0 are inspecting packet payload, 0 inspect application layer, 0 are decoder event only
+[1 - Suricata-Main] 2026-02-08 16:47:44 Notice: mpm-hs: Rule group caching - loaded: 0 newly cached: 0 total cacheable: 0
+[1 - Suricata-Main] 2026-02-08 16:47:44 Info: unix-manager: unix socket '/var/run/suricata/suricata-command.socket'
+[1 - Suricata-Main] 2026-02-08 16:47:44 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 16:47:44 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 16:47:44 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 16:47:44 Info: runmodes: eth0: creating 8 threads
+[17 - W#01-eth0] 2026-02-08 16:47:44 Info: ioctl: eth0: MTU 1500
+[1 - Suricata-Main] 2026-02-08 16:47:44 Notice: threads: Threads created -> W: 8 FM: 1 FR: 1   Engine started.
+[1 - Suricata-Main] 2026-02-08 16:50:17 Notice: suricata: Signal Received.  Stopping engine.
+[1 - Suricata-Main] 2026-02-08 16:50:18 Info: suricata: time elapsed 153.754s
+[1 - Suricata-Main] 2026-02-08 16:50:19 Info: counters: Alerts: 0
+[1 - Suricata-Main] 2026-02-08 16:50:19 Notice: device: eth0: packets: 7, drops: 0 (0.00%), invalid chksum: 0
+[1 - Suricata-Main] 2026-02-08 16:50:19 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 16:50:19 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 16:50:19 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 16:52:12 Notice: suricata: This is Suricata version 8.0.3 RELEASE running in SYSTEM mode
+[1 - Suricata-Main] 2026-02-08 16:52:12 Info: cpu: CPUs/cores online: 8
+[1 - Suricata-Main] 2026-02-08 16:52:12 Info: suricata: Setting engine mode to IDS mode by default
+[1 - Suricata-Main] 2026-02-08 16:52:12 Info: exception-policy: master exception-policy set to: auto
+[1 - Suricata-Main] 2026-02-08 16:52:12 Info: conf: Running in live mode, activating unix socket
+[1 - Suricata-Main] 2026-02-08 16:52:12 Info: logopenfile: fast output device (regular) initialized: fast.log
+[1 - Suricata-Main] 2026-02-08 16:52:12 Info: logopenfile: eve-log output device (regular) initialized: eve.json
+[1 - Suricata-Main] 2026-02-08 16:52:12 Info: logopenfile: stats output device (regular) initialized: stats.log
+[1 - Suricata-Main] 2026-02-08 16:52:12 Warning: detect: No rule files match the pattern /var/lib/suricata/rules/suricata.rules
+[1 - Suricata-Main] 2026-02-08 16:52:12 Warning: detect: 1 rule files specified, but no rules were loaded!
+[1 - Suricata-Main] 2026-02-08 16:52:12 Info: threshold-config: Threshold config parsed: 0 rule(s) found
+[1 - Suricata-Main] 2026-02-08 16:52:12 Info: detect: 0 signatures processed. 0 are IP-only rules, 0 are inspecting packet payload, 0 inspect application layer, 0 are decoder event only
+[1 - Suricata-Main] 2026-02-08 16:52:12 Notice: mpm-hs: Rule group caching - loaded: 0 newly cached: 0 total cacheable: 0
+[1 - Suricata-Main] 2026-02-08 16:52:12 Info: unix-manager: unix socket '/var/run/suricata/suricata-command.socket'
+[1 - Suricata-Main] 2026-02-08 16:52:12 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 16:52:12 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 16:52:12 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 16:52:12 Info: runmodes: eth0: creating 8 threads
+[17 - W#01-eth0] 2026-02-08 16:52:12 Info: ioctl: eth0: MTU 1500
+[1 - Suricata-Main] 2026-02-08 16:52:13 Notice: threads: Threads created -> W: 8 FM: 1 FR: 1   Engine started.
+[1 - Suricata-Main] 2026-02-08 16:52:22 Notice: suricata: Signal Received.  Stopping engine.
+[1 - Suricata-Main] 2026-02-08 16:52:22 Info: suricata: time elapsed 10.052s
+[1 - Suricata-Main] 2026-02-08 16:52:22 Info: counters: Alerts: 0
+[1 - Suricata-Main] 2026-02-08 16:52:22 Notice: device: eth0: packets: 4, drops: 0 (0.00%), invalid chksum: 0
+[1 - Suricata-Main] 2026-02-08 16:52:22 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 16:52:22 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 16:52:22 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 16:53:31 Notice: suricata: This is Suricata version 8.0.3 RELEASE running in SYSTEM mode
+[1 - Suricata-Main] 2026-02-08 16:53:31 Info: cpu: CPUs/cores online: 8
+[1 - Suricata-Main] 2026-02-08 16:53:31 Info: suricata: Setting engine mode to IDS mode by default
+[1 - Suricata-Main] 2026-02-08 16:53:31 Info: exception-policy: master exception-policy set to: auto
+[1 - Suricata-Main] 2026-02-08 16:53:31 Info: conf: Running in live mode, activating unix socket
+[1 - Suricata-Main] 2026-02-08 16:53:31 Info: logopenfile: fast output device (regular) initialized: fast.log
+[1 - Suricata-Main] 2026-02-08 16:53:31 Info: logopenfile: eve-log output device (regular) initialized: eve.json
+[1 - Suricata-Main] 2026-02-08 16:53:31 Info: logopenfile: stats output device (regular) initialized: stats.log
+[1 - Suricata-Main] 2026-02-08 16:53:31 Warning: detect: No rule files match the pattern /var/lib/suricata/rules/suricata.rules
+[1 - Suricata-Main] 2026-02-08 16:53:31 Warning: detect: 1 rule files specified, but no rules were loaded!
+[1 - Suricata-Main] 2026-02-08 16:53:31 Info: threshold-config: Threshold config parsed: 0 rule(s) found
+[1 - Suricata-Main] 2026-02-08 16:53:31 Info: detect: 0 signatures processed. 0 are IP-only rules, 0 are inspecting packet payload, 0 inspect application layer, 0 are decoder event only
+[1 - Suricata-Main] 2026-02-08 16:53:31 Notice: mpm-hs: Rule group caching - loaded: 0 newly cached: 0 total cacheable: 0
+[1 - Suricata-Main] 2026-02-08 16:53:31 Info: unix-manager: unix socket '/var/run/suricata/suricata-command.socket'
+[1 - Suricata-Main] 2026-02-08 16:53:31 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 16:53:31 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 16:53:31 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 16:53:31 Info: runmodes: eth0: creating 8 threads
+[17 - W#01-eth0] 2026-02-08 16:53:31 Info: ioctl: eth0: MTU 1500
+[1 - Suricata-Main] 2026-02-08 16:53:31 Notice: threads: Threads created -> W: 8 FM: 1 FR: 1   Engine started.
+[1 - Suricata-Main] 2026-02-08 16:55:10 Notice: suricata: Signal Received.  Stopping engine.
+[1 - Suricata-Main] 2026-02-08 16:55:11 Info: suricata: time elapsed 99.870s
+[1 - Suricata-Main] 2026-02-08 16:55:11 Info: counters: Alerts: 0
+[1 - Suricata-Main] 2026-02-08 16:55:11 Notice: device: eth0: packets: 11, drops: 0 (0.00%), invalid chksum: 0
+[1 - Suricata-Main] 2026-02-08 16:55:11 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 16:55:11 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 16:55:11 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 16:56:04 Notice: suricata: This is Suricata version 8.0.3 RELEASE running in SYSTEM mode
+[1 - Suricata-Main] 2026-02-08 16:56:04 Info: cpu: CPUs/cores online: 8
+[1 - Suricata-Main] 2026-02-08 16:56:04 Info: suricata: Setting engine mode to IDS mode by default
+[1 - Suricata-Main] 2026-02-08 16:56:04 Info: exception-policy: master exception-policy set to: auto
+[1 - Suricata-Main] 2026-02-08 16:56:04 Info: conf: Running in live mode, activating unix socket
+[1 - Suricata-Main] 2026-02-08 16:56:04 Info: logopenfile: fast output device (regular) initialized: fast.log
+[1 - Suricata-Main] 2026-02-08 16:56:04 Info: logopenfile: eve-log output device (regular) initialized: eve.json
+[1 - Suricata-Main] 2026-02-08 16:56:04 Info: logopenfile: stats output device (regular) initialized: stats.log
+[1 - Suricata-Main] 2026-02-08 16:56:04 Warning: detect: No rule files match the pattern /var/lib/suricata/rules/suricata.rules
+[1 - Suricata-Main] 2026-02-08 16:56:04 Warning: detect: 1 rule files specified, but no rules were loaded!
+[1 - Suricata-Main] 2026-02-08 16:56:04 Info: threshold-config: Threshold config parsed: 0 rule(s) found
+[1 - Suricata-Main] 2026-02-08 16:56:04 Info: detect: 0 signatures processed. 0 are IP-only rules, 0 are inspecting packet payload, 0 inspect application layer, 0 are decoder event only
+[1 - Suricata-Main] 2026-02-08 16:56:04 Notice: mpm-hs: Rule group caching - loaded: 0 newly cached: 0 total cacheable: 0
+[1 - Suricata-Main] 2026-02-08 16:56:04 Info: unix-manager: unix socket '/var/run/suricata/suricata-command.socket'
+[1 - Suricata-Main] 2026-02-08 16:56:04 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 16:56:04 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 16:56:04 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 16:56:04 Info: runmodes: eth0: creating 8 threads
+[17 - W#01-eth0] 2026-02-08 16:56:04 Info: ioctl: eth0: MTU 1500
+[1 - Suricata-Main] 2026-02-08 16:56:04 Notice: threads: Threads created -> W: 8 FM: 1 FR: 1   Engine started.
+[1 - Suricata-Main] 2026-02-08 17:02:19 Notice: suricata: Signal Received.  Stopping engine.
+[1 - Suricata-Main] 2026-02-08 17:02:20 Info: suricata: time elapsed 376.221s
+[1 - Suricata-Main] 2026-02-08 17:02:21 Info: counters: Alerts: 0
+[1 - Suricata-Main] 2026-02-08 17:02:21 Notice: device: eth0: packets: 6, drops: 0 (0.00%), invalid chksum: 0
+[1 - Suricata-Main] 2026-02-08 17:02:21 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 17:02:21 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 17:02:21 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 17:04:30 Notice: suricata: This is Suricata version 8.0.3 RELEASE running in SYSTEM mode
+[1 - Suricata-Main] 2026-02-08 17:04:30 Info: cpu: CPUs/cores online: 8
+[1 - Suricata-Main] 2026-02-08 17:04:30 Info: suricata: Setting engine mode to IDS mode by default
+[1 - Suricata-Main] 2026-02-08 17:04:30 Info: exception-policy: master exception-policy set to: auto
+[1 - Suricata-Main] 2026-02-08 17:04:30 Info: conf: Running in live mode, activating unix socket
+[1 - Suricata-Main] 2026-02-08 17:04:30 Info: logopenfile: fast output device (regular) initialized: fast.log
+[1 - Suricata-Main] 2026-02-08 17:04:30 Info: logopenfile: eve-log output device (regular) initialized: eve.json
+[1 - Suricata-Main] 2026-02-08 17:04:30 Info: logopenfile: stats output device (regular) initialized: stats.log
+[1 - Suricata-Main] 2026-02-08 17:04:30 Warning: detect: No rule files match the pattern /var/lib/suricata/rules/suricata.rules
+[1 - Suricata-Main] 2026-02-08 17:04:30 Warning: detect: 1 rule files specified, but no rules were loaded!
+[1 - Suricata-Main] 2026-02-08 17:04:30 Info: threshold-config: Threshold config parsed: 0 rule(s) found
+[1 - Suricata-Main] 2026-02-08 17:04:30 Info: detect: 0 signatures processed. 0 are IP-only rules, 0 are inspecting packet payload, 0 inspect application layer, 0 are decoder event only
+[1 - Suricata-Main] 2026-02-08 17:04:30 Notice: mpm-hs: Rule group caching - loaded: 0 newly cached: 0 total cacheable: 0
+[1 - Suricata-Main] 2026-02-08 17:04:30 Info: unix-manager: unix socket '/var/run/suricata/suricata-command.socket'
+[1 - Suricata-Main] 2026-02-08 17:04:30 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 17:04:30 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 17:04:30 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 17:04:30 Info: runmodes: eth0: creating 8 threads
+[17 - W#01-eth0] 2026-02-08 17:04:31 Info: ioctl: eth0: MTU 1500
+[1 - Suricata-Main] 2026-02-08 17:04:31 Notice: threads: Threads created -> W: 8 FM: 1 FR: 1   Engine started.
+[1 - Suricata-Main] 2026-02-08 17:05:41 Notice: suricata: Signal Received.  Stopping engine.
+[1 - Suricata-Main] 2026-02-08 17:05:41 Info: suricata: time elapsed 70.982s
+[1 - Suricata-Main] 2026-02-08 17:05:42 Info: counters: Alerts: 0
+[1 - Suricata-Main] 2026-02-08 17:05:42 Notice: device: eth0: packets: 11, drops: 0 (0.00%), invalid chksum: 0
+[1 - Suricata-Main] 2026-02-08 17:05:42 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 17:05:42 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 17:05:42 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 17:18:54 Notice: suricata: This is Suricata version 8.0.3 RELEASE running in SYSTEM mode
+[1 - Suricata-Main] 2026-02-08 17:18:54 Info: cpu: CPUs/cores online: 8
+[1 - Suricata-Main] 2026-02-08 17:18:54 Info: suricata: Setting engine mode to IDS mode by default
+[1 - Suricata-Main] 2026-02-08 17:18:54 Info: exception-policy: master exception-policy set to: auto
+[1 - Suricata-Main] 2026-02-08 17:18:54 Info: conf: Running in live mode, activating unix socket
+[1 - Suricata-Main] 2026-02-08 17:18:54 Info: logopenfile: fast output device (regular) initialized: fast.log
+[1 - Suricata-Main] 2026-02-08 17:18:54 Info: logopenfile: eve-log output device (regular) initialized: eve.json
+[1 - Suricata-Main] 2026-02-08 17:18:54 Info: logopenfile: stats output device (regular) initialized: stats.log
+[1 - Suricata-Main] 2026-02-08 17:18:54 Warning: detect: No rule files match the pattern /var/lib/suricata/rules/suricata.rules
+[1 - Suricata-Main] 2026-02-08 17:18:54 Warning: detect: 1 rule files specified, but no rules were loaded!
+[1 - Suricata-Main] 2026-02-08 17:18:54 Info: threshold-config: Threshold config parsed: 0 rule(s) found
+[1 - Suricata-Main] 2026-02-08 17:18:54 Info: detect: 0 signatures processed. 0 are IP-only rules, 0 are inspecting packet payload, 0 inspect application layer, 0 are decoder event only
+[1 - Suricata-Main] 2026-02-08 17:18:54 Notice: mpm-hs: Rule group caching - loaded: 0 newly cached: 0 total cacheable: 0
+[1 - Suricata-Main] 2026-02-08 17:18:54 Info: unix-manager: unix socket '/var/run/suricata/suricata-command.socket'
+[1 - Suricata-Main] 2026-02-08 17:18:54 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 17:18:54 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 17:18:54 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 17:18:54 Info: runmodes: eth0: creating 8 threads
+[17 - W#01-eth0] 2026-02-08 17:18:54 Info: ioctl: eth0: MTU 1500
+[1 - Suricata-Main] 2026-02-08 17:18:54 Notice: threads: Threads created -> W: 8 FM: 1 FR: 1   Engine started.
+[1 - Suricata-Main] 2026-02-08 17:20:38 Notice: suricata: Signal Received.  Stopping engine.
+[1 - Suricata-Main] 2026-02-08 17:20:39 Info: suricata: time elapsed 104.864s
+[1 - Suricata-Main] 2026-02-08 17:20:39 Info: counters: Alerts: 0
+[1 - Suricata-Main] 2026-02-08 17:20:39 Notice: device: eth0: packets: 4, drops: 0 (0.00%), invalid chksum: 0
+[1 - Suricata-Main] 2026-02-08 17:20:39 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 17:20:39 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted
+[1 - Suricata-Main] 2026-02-08 17:20:39 Warning: ioctl: eth0: failed to set SIOCETHTOOL ioctl: Operation not permitted

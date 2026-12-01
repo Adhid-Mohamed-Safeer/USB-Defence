@@ -1,0 +1,21 @@
+[
+  {
+    "date": "2026-02-09",
+    "time": "00:54:01",
+    "title": "Device Disapproved",
+    "details": "User rejected device 'Unknown' (Unknown:5567). Device has been blocked.",
+    "device": {
+      "vendor_id": "0781",
+      "product_id": "5567",
+      "vendor": "Unknown",
+      "product": "Unknown"
+    },
+    "static_scan": null,
+    "hid_alerts": null,
+    "process_tree": {
+      "name": "N/A",
+      "children": []
+    },
+    "mitre": []
+  }
+]

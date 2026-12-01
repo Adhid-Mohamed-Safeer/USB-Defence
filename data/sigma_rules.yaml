@@ -1,0 +1,586 @@
+##############################################################################
+# SIGMA RULES - SIEM-READY MALWARE DETECTION
+# 
+# Format: YAML-based detection rules for SIEM ingestion
+# Platforms: Splunk, ELK, Azure Sentinel, ArcSight, etc.
+# Detection Basis: Sysmon, Windows Event Log, EDR telemetry
+#
+# Each rule includes:
+# - Detection Logic
+# - False Positive Mitigation
+# - MITRE ATT&CK Mapping
+# - Tuning Recommendations
+##############################################################################
+
+---
+title: "Ransomware - Shadow Copy Deletion via vssadmin"
+id: ransomware-shadowcopy-001
+status: experimental
+description: "Detects vssadmin command used to delete shadow copies (common ransomware behavior)"
+author: usb_defence_team
+date: 2026-01-26
+modified: 2026-01-26
+logsource:
+  product: windows
+  service: sysmon
+  category: process_creation
+detection:
+  selection:
+    EventID: 1
+    CommandLine|contains:
+      - "vssadmin delete shadows"
+      - "vssadmin.exe"
+  filter:
+    ParentImage|contains:
+      - "C:\\Windows\\System32\\Tasks"  # Legitimate backup software
+      - "Program Files\\Backup"          # Backup agents
+  condition: selection and not filter
+fields:
+  - CommandLine
+  - ParentImage
+  - User
+  - Computer
+falsepositives:
+  - Legitimate backup software (Veeam, Acronis, etc.)
+  - Windows backup services
+  - System administrators manually managing backups
+level: critical
+tags:
+  - attack.impact
+  - attack.t1486  # Ransomware
+  - attack.t1490  # Inhibit System Recovery
+
+---
+title: "Ransomware - Encryption File Extension Creation"
+id: ransomware-ext-001
+status: experimental
+description: "Detects creation of files with known ransomware extensions"
+author: usb_defence_team
+logsource:
+  product: windows
+  service: sysmon
+  category: file_event
+detection:
+  selection:
+    EventID: 11
+    TargetFilename|endswith:
+      - ".encrypted"
+      - ".locked"
+      - ".cerber"
+      - ".wcry"
+      - ".onion"
+      - ".bitcoin"
+      - ".locky"
+      - ".ecc"
+  condition: selection
+level: critical
+tags:
+  - attack.impact
+  - attack.t1486
+
+---
+title: "RAT - Reverse Shell via PowerShell"
+id: rat-revshell-001
+status: experimental
+description: "Detects PowerShell reverse shell execution patterns"
+author: usb_defence_team
+logsource:
+  product: windows
+  service: sysmon
+  category: process_creation
+detection:
+  selection:
+    EventID: 1
+    Image|endswith: "powershell.exe"
+    CommandLine|contains:
+      - "IEX"
+      - "Invoke-Expression"
+      - "$client = New-Object"
+      - "$stream = $client.GetStream()"
+      - "System.Net.Sockets.TcpClient"
+  filter:
+    ParentImage|contains:
+      - "Program Files"
+      - "System32"
+    CommandLine|excludes:
+      - "powershell_ise.exe"
+  condition: selection and not filter
+level: high
+tags:
+  - attack.execution
+  - attack.t1059  # Command and Scripting Interpreter
+  - attack.t1571  # Non-Standard Port
+
+---
+title: "Credential Access - LSASS Memory Access"
+id: credaccess-lsass-001
+status: experimental
+description: "Detects suspicious process access to LSASS for credential dumping"
+author: usb_defence_team
+logsource:
+  product: windows
+  service: sysmon
+  category: process_access
+detection:
+  selection:
+    EventID: 10
+    TargetImage|endswith: "lsass.exe"
+    GrantedAccess|contains:
+      - "0x1438"  # PROCESS_VM_READ + PROCESS_QUERY_INFORMATION
+      - "0x1400"  # PROCESS_ALL_ACCESS
+  filter:
+    SourceImage|endswith:
+      - "System"
+      - "svchost.exe"
+      - "csrss.exe"
+      - "services.exe"
+      - "lsass.exe"
+  condition: selection and not filter
+level: critical
+tags:
+  - attack.credential_access
+  - attack.t1003  # Credential Dumping
+  - attack.defense_evasion
+
+---
+title: "Defense Evasion - Disabled Windows Defender"
+id: evasion-defender-001
+status: experimental
+description: "Detects disabling of Windows Defender real-time protection"
+author: usb_defence_team
+logsource:
+  product: windows
+  service: sysmon
+  category: registry_event
+detection:
+  selection:
+    EventID|contains:
+      - 12  # RegistryCreate
+      - 13  # RegistrySet
+    TargetObject|contains:
+      - "DisableRealtimeMonitoring"
+      - "DisableBehaviorMonitoring"
+      - "DisableScriptScanning"
+    Details: "DWORD (0x00000001)"
+  filter:
+    User|contains: "SYSTEM"
+  condition: selection and not filter
+level: high
+tags:
+  - attack.defense_evasion
+  - attack.t1562  # Impair Defenses
+
+---
+title: "Process Injection - CreateRemoteThread Usage"
+id: injection-crt-001
+status: experimental
+description: "Detects CreateRemoteThread API usage for process injection"
+author: usb_defence_team
+logsource:
+  product: windows
+  service: sysmon
+  category: create_remote_thread
+detection:
+  selection:
+    EventID: 8
+    TargetImage|endswith:
+      - "explorer.exe"
+      - "notepad.exe"
+      - "chrome.exe"
+      - "firefox.exe"
+  filter:
+    SourceImage|contains:
+      - "System32"
+      - "Program Files"
+  condition: selection and not filter
+level: critical
+tags:
+  - attack.defense_evasion
+  - attack.privilege_escalation
+  - attack.t1055  # Process Injection
+
+---
+title: "Execution - LOLBin regsvr32 with Script"
+id: lolbin-regsvr32-001
+status: experimental
+description: "Detects regsvr32.exe executing scripts or remote content"
+author: usb_defence_team
+logsource:
+  product: windows
+  service: sysmon
+  category: process_creation
+detection:
+  selection:
+    EventID: 1
+    Image|endswith: "regsvr32.exe"
+    CommandLine|contains:
+      - "/i:"
+      - "/s"
+      - "http://"
+      - "https://"
+      - ".js"
+      - ".vbs"
+  condition: selection
+level: high
+tags:
+  - attack.defense_evasion
+  - attack.execution
+  - attack.t1218  # Signed Binary Proxy Execution
+
+---
+title: "Persistence - Registry Run Key Modification"
+id: persistence-runkey-001
+status: experimental
+description: "Detects suspicious modification of Windows Run registry keys"
+author: usb_defence_team
+logsource:
+  product: windows
+  service: sysmon
+  category: registry_event
+detection:
+  selection:
+    EventID|contains:
+      - 12
+      - 13
+    TargetObject|contains:
+      - "Software\\Microsoft\\Windows\\CurrentVersion\\Run"
+      - "Software\\Microsoft\\Windows\\CurrentVersion\\RunOnce"
+  filter:
+    Image|contains:
+      - "System32"
+      - "Program Files"
+      - "Program Files (x86)"
+  filter_path:
+    TargetObject|contains:
+      - "Policies"
+      - "Services"
+  condition: selection and not (filter or filter_path)
+level: high
+tags:
+  - attack.persistence
+  - attack.t1547  # Boot or Logon Autostart Execution
+
+---
+title: "Persistence - Scheduled Task Creation Suspicious"
+id: persistence-schtask-001
+status: experimental
+description: "Detects suspicious scheduled task creation"
+author: usb_defence_team
+logsource:
+  product: windows
+  service: sysmon
+  category: process_creation
+detection:
+  selection:
+    EventID: 1
+    CommandLine|contains|all:
+      - "schtasks"
+      - "/create"
+    CommandLine|contains:
+      - "/sc minute"
+      - "/sc hourly"
+      - "/sc onstart"
+      - "/sc onlogon"
+  filter:
+    ParentImage|contains:
+      - "System32"
+      - "Program Files"
+  condition: selection and not filter
+level: high
+tags:
+  - attack.persistence
+  - attack.t1053  # Scheduled Task/Job
+
+---
+title: "Execution - WMI Process Creation Execution"
+id: exec-wmi-001
+status: experimental
+description: "Detects WMI usage for process execution (fileless malware)"
+author: usb_defence_team
+logsource:
+  product: windows
+  service: sysmon
+  category: process_creation
+detection:
+  selection:
+    EventID: 1
+    Image|endswith:
+      - "wmic.exe"
+    CommandLine|contains:
+      - "process call create"
+      - "call create"
+      - "node:"
+  condition: selection
+level: high
+tags:
+  - attack.execution
+  - attack.t1047  # Windows Management Instrumentation
+
+---
+title: "Execution - Suspicious PowerShell Encoding"
+id: exec-psh-encode-001
+status: experimental
+description: "Detects base64-encoded PowerShell command execution"
+author: usb_defence_team
+logsource:
+  product: windows
+  service: sysmon
+  category: process_creation
+detection:
+  selection:
+    EventID: 1
+    Image|endswith: "powershell.exe"
+    CommandLine|contains:
+      - "-EncodedCommand"
+      - "-E "
+      - "FromBase64String"
+  condition: selection
+level: medium
+tags:
+  - attack.defense_evasion
+  - attack.execution
+  - attack.t1027  # Obfuscated Files or Information
+  - attack.t1059  # Command and Scripting Interpreter
+
+---
+title: "Lateral Movement - Remote Service Creation"
+id: latmove-service-001
+status: experimental
+description: "Detects remote service creation indicative of lateral movement"
+author: usb_defence_team
+logsource:
+  product: windows
+  service: sysmon
+  category: file_event
+detection:
+  selection:
+    EventID: 11
+    TargetFilename|contains:
+      - "Admin$"
+      - "C$"
+    Image|contains:
+      - "cmd.exe"
+      - "powershell.exe"
+  condition: selection
+level: high
+tags:
+  - attack.lateral_movement
+  - attack.t1021  # Remote Services
+
+---
+title: "Lateral Movement - SMB Share Access"
+id: latmove-smb-001
+status: experimental
+description: "Detects suspicious SMB share enumeration"
+author: usb_defence_team
+logsource:
+  product: windows
+  service: sysmon
+  category: network_connection
+detection:
+  selection:
+    EventID: 3
+    DestinationPort: 445
+    Image|endswith:
+      - "cmd.exe"
+      - "powershell.exe"
+  condition: selection
+level: medium
+tags:
+  - attack.lateral_movement
+  - attack.t1021
+
+---
+title: "Collection - Browser History Access"
+id: collect-browser-001
+status: experimental
+description: "Detects unauthorized access to browser history/cookies"
+author: usb_defence_team
+logsource:
+  product: windows
+  service: sysmon
+  category: file_event
+detection:
+  selection:
+    EventID: 11
+    TargetFilename|contains:
+      - "AppData\\Local\\Google\\Chrome\\User Data"
+      - "AppData\\Roaming\\Mozilla\\Firefox\\Profiles"
+      - "AppData\\Local\\Microsoft\\Edge"
+    Image|excludes:
+      - "chrome.exe"
+      - "firefox.exe"
+      - "msedge.exe"
+  condition: selection
+level: high
+tags:
+  - attack.collection
+  - attack.t1115  # Clipboard Data
+  - attack.t1123  # Audio Capture
+
+---
+title: "Collection - Keylogging via Raw Input"
+id: collect-keylog-001
+status: experimental
+description: "Detects potential keylogging via raw input APIs"
+author: usb_defence_team
+logsource:
+  product: windows
+  service: sysmon
+  category: create_remote_thread
+detection:
+  selection:
+    EventID: 8
+    CallTrace|contains:
+      - "GetRawInputData"
+      - "SetWindowsHookEx"
+      - "GetAsyncKeyState"
+  condition: selection
+level: high
+tags:
+  - attack.collection
+  - attack.t1123  # Audio Capture
+
+---
+title: "Exfiltration - Suspicious Data Transfer"
+id: exfil-data-001
+status: experimental
+description: "Detects potential data exfiltration via network"
+author: usb_defence_team
+logsource:
+  product: windows
+  service: sysmon
+  category: network_connection
+detection:
+  selection:
+    EventID: 3
+    DestinationPort:
+      - 21   # FTP
+      - 25   # SMTP
+      - 587  # SMTP TLS
+    Image|excludes:
+      - "System32"
+      - "Program Files"
+      - "Program Files (x86)"
+  condition: selection
+level: medium
+tags:
+  - attack.exfiltration
+  - attack.t1041  # Exfiltration Over Alternative Protocol
+
+---
+title: "Impact - File Deletion via Cipher"
+id: impact-cipher-001
+status: experimental
+description: "Detects cipher command for secure file deletion (potential ransomware aftermath)"
+author: usb_defence_team
+logsource:
+  product: windows
+  service: sysmon
+  category: process_creation
+detection:
+  selection:
+    EventID: 1
+    CommandLine|contains:
+      - "cipher /w:"
+      - "cipher.exe"
+  condition: selection
+level: medium
+tags:
+  - attack.impact
+  - attack.t1485  # Data Destruction
+
+---
+title: "Generic - Suspicious Process Parent"
+id: generic-parent-001
+status: experimental
+description: "Detects known legitimate apps spawning cmd or PowerShell"
+author: usb_defence_team
+logsource:
+  product: windows
+  service: sysmon
+  category: process_creation
+detection:
+  selection:
+    EventID: 1
+    ParentImage|endswith:
+      - "notepad.exe"
+      - "calc.exe"
+      - "explorer.exe"
+      - "mspaint.exe"
+    Image|endswith:
+      - "cmd.exe"
+      - "powershell.exe"
+  condition: selection
+level: high
+tags:
+  - attack.execution
+  - attack.privilege_escalation
+
+---
+title: "Generic - Suspicious DLL Load from Temp"
+id: generic-dll-001
+status: experimental
+description: "Detects DLL loading from temporary directories"
+author: usb_defence_team
+logsource:
+  product: windows
+  service: sysmon
+  category: image_load
+detection:
+  selection:
+    EventID: 7
+    ImageLoaded|contains:
+      - "\\Temp\\"
+      - "\\AppData\\Local\\Temp"
+      - "\\Users\\Public\\"
+    Image|endswith:
+      - "svchost.exe"
+      - "lsass.exe"
+      - "services.exe"
+  condition: selection
+level: high
+tags:
+  - attack.defense_evasion
+  - attack.execution
+
+##############################################################################
+# MITRE ATT&CK TECHNIQUE COVERAGE SUMMARY
+##############################################################################
+# 
+# T1486 - Data Encrypted for Impact (Ransomware)
+#   Rules: ransomware-shadowcopy-001, ransomware-ext-001
+#
+# T1055 - Process Injection
+#   Rules: injection-crt-001
+#
+# T1003 - Credential Dumping
+#   Rules: credaccess-lsass-001
+#
+# T1047 - Windows Management Instrumentation
+#   Rules: exec-wmi-001
+#
+# T1059 - Command and Scripting Interpreter
+#   Rules: rat-revshell-001, exec-psh-encode-001
+#
+# T1218 - Signed Binary Proxy Execution
+#   Rules: lolbin-regsvr32-001
+#
+# T1547 - Boot or Logon Autostart Execution
+#   Rules: persistence-runkey-001
+#
+# T1053 - Scheduled Task/Job
+#   Rules: persistence-schtask-001
+#
+# T1562 - Impair Defenses
+#   Rules: evasion-defender-001
+#
+# T1021 - Remote Services
+#   Rules: latmove-service-001, latmove-smb-001
+#
+# T1041 - Exfiltration Over Alternative Protocol
+#   Rules: exfil-data-001
+#
+# T1485 - Data Destruction
+#   Rules: impact-cipher-001
+##############################################################################

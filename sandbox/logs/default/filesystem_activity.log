@@ -1,0 +1,13 @@
+Setting up watches.  Beware: since -r was given, this may take a while!
+Watches established.
+/analyse/default/ OPEN,ISDIR 
+/analyse/default/ ACCESS,ISDIR 
+/analyse/default/ OPEN,ISDIR victim_data
+/analyse/default/victim_data/ OPEN,ISDIR 
+/analyse/default/ ACCESS,ISDIR victim_data
+/analyse/default/victim_data/ ACCESS,ISDIR 
+/analyse/default/ ACCESS,ISDIR victim_data
+/analyse/default/victim_data/ ACCESS,ISDIR 
+/analyse/default/ CLOSE_NOWRITE,CLOSE,ISDIR victim_data
+/analyse/default/victim_data/ CLOSE_NOWRITE,CLOSE,ISDIR 
+/analyse/default/ CLOSE_NOWRITE,CLOSE,ISDIR 

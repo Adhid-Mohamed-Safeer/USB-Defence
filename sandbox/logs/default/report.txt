@@ -1,0 +1,13 @@
+device_id=unknown
+analyse_root=/analyse/default
+executed_count=0
+errors_count=0
+encrypted_files=0
+ransom_notes=0
+filesystem_encrypt_events=0
+execution_log=/logs/default/execution.log
+errors_log=/logs/default/execution_errors.log
+filesystem_activity=/logs/default/filesystem_activity.log
+processes=/logs/default/processes.txt
+network_connections=/logs/default/network_connections.txt
+open_files=/logs/default/open_files.txt

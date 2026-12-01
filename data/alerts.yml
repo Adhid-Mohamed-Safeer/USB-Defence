@@ -1,0 +1,21 @@
+alerts:
+- action: BLOCKED_PENDING_APPROVAL
+  device:
+    product: Cruzer_Blade
+    product_id: '5567'
+    vendor: SanDisk
+    vendor_id: 0781
+  message: Device requires user approval
+  severity: MEDIUM
+  timestamp: '2026-02-09T00:54:14.253194'
+  type: UNTRUSTED_USB_BLOCKED
+- action: WHITELISTED
+  device:
+    product: Cruzer_Blade
+    product_id: '5567'
+    vendor: SanDisk
+    vendor_id: 0781
+  message: Device 'Cruzer_Blade' (SanDisk) was APPROVED and added to whitelist.
+  severity: LOW
+  timestamp: '2026-02-09T00:54:21.981491'
+  type: DEVICE_APPROVED

@@ -1,0 +1,7 @@
+/analyse/default:
+victim_data
+
+/analyse/default/victim_data:
+passwords.txt
+photo.jpg
+project.doc

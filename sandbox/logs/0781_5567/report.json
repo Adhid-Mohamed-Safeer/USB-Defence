@@ -1,0 +1,12 @@
+{
+  "device_id": "0781_5567",
+  "analyse_root": "/analyse/0781_5567",
+  "executed_count": 1,
+  "errors_count": 0,
+  "encrypted_files": 0,
+  "ransom_notes": 0,
+  "filesystem_encrypt_events": 0,
+  "detections": 0,
+  "indicators": [],
+  "verdict": "clean"
+}

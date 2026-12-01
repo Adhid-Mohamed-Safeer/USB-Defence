@@ -1,0 +1,37 @@
+version: "3.9"
+
+networks:
+  malware_net:
+    driver: bridge
+    internal: true   # air-gapped network
+
+services:
+
+  sandbox:
+    build: ./sandbox
+    container_name: malware_sandbox
+    networks:
+      - malware_net
+    volumes:
+      - ./samples:/analyse
+      - ./logs:/logs
+    environment:
+      DEVICE_ID: ${DEVICE_ID}
+      ANALYSIS_ONCE: ${ANALYSIS_ONCE}
+    depends_on:
+      - fakenet
+
+  fakenet:
+    build: ./fakenet
+    container_name: fake_internet
+    networks:
+      - malware_net
+
+  suricata:
+    image: jasonish/suricata
+    container_name: suricata_ids
+    networks:
+      - malware_net
+    volumes:
+      - ./logs:/var/log/suricata
+    command: -i eth0

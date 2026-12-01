@@ -1,0 +1,2 @@
+[EXEC] bash /analyse/0781_5567/ransomware_simulator.sh
+[ransomware_simulator] Target directory not found: /samples/0781_5567/victim_data

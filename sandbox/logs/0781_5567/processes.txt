@@ -1,0 +1,7 @@
+USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+root           1  0.2  0.0   4372  3236 ?        Ss   17:05   0:00 /bin/bash /entrypoint.sh
+root          12  0.0  0.0   3896  2088 ?        Ss   17:05   0:00 /usr/sbin/cron -P
+tcpdump       20  0.0  0.0  16176  7776 ?        S    17:05   0:00 tcpdump -i eth0 -w /logs/network.pcap
+root          21  0.0  0.0   4372  3340 ?        S    17:05   0:00 /bin/bash /run_analysis.sh
+root          25  0.0  0.0   3000  1788 ?        S    17:05   0:00 inotifywait -m -r /analyse/0781_5567
+root          30  0.0  0.0   7072  3056 ?        R    17:05   0:00 ps aux
